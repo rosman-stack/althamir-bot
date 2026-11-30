@@ -306,6 +306,10 @@ body.light-mode .hero-humo.on{opacity:.35}
 .como-pasos a{color:var(--gold)}
 @media(max-width:600px){.hero-cta{width:100%;max-width:320px}.confianza ul{grid-template-columns:1fr 1fr;gap:14px}.confianza span{font-size:12px}}
 </style>
+<style id="mas-vendidos-estilos">
+.bs-card{position:relative}
+.bs-tag{position:absolute;top:8px;left:8px;z-index:2;padding:3px 8px;background:rgba(0,0,0,.62);border:1px solid var(--gold-border);color:var(--text-dim);font-size:9px;letter-spacing:1.5px;text-transform:uppercase}
+</style>
 <style id="ofertas-estilos">
 .test-banner{max-width:1100px;margin:0 auto;padding:36px 24px 0;position:relative;z-index:1}
 .test-banner-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 22px;padding:18px 24px;border:1px solid rgba(201,168,76,.38);color:inherit;text-decoration:none;transition:background .25s,border-color .25s}
@@ -2190,46 +2194,55 @@ themeToggle.addEventListener('click', () => {
 // Lista de respaldo (por nombre). Si el Sheet tiene una columna "Más vendido" (1, 2, 3… o "Si"), manda el Sheet.
 const bestsellers = [
   { name: 'Asad',                  brand: 'Lattafa' },
-  { name: 'Yara Rosa',              brand: 'Lattafa' },
+  { name: 'Mandarin Sky',           brand: 'Armaf' },
+  { name: 'Fakhar Black',           brand: 'Lattafa' },
+  { name: 'King',                   brand: 'Bharara' },
   { name: 'Amber Oud Gold Edition', brand: 'Al Haramain' },
-  { name: 'Emeer',                  brand: 'Lattafa' },
-  { name: 'Phantom My Hero',         brand: 'Emper' },
-  { name: 'Hawas for Him',           brand: 'Rasasi' },
-  { name: 'Odyssey Homme White',     brand: 'Armaf' },
+  { name: 'Yara Rosa',              brand: 'Lattafa' },
+  { name: 'Voyage',                 brand: 'Nautica' },
+  { name: '9AM Dive',               brand: 'Afnan' },
+  { name: 'Turathi Electric',       brand: 'Afnan' },
+  { name: 'Odyssey Limoni',         brand: 'Armaf' },
 ];
+// Ranking: primero lo marcado en la columna "Más vendido" del Sheet (1 = el más vendido) y, detrás, la lista de respaldo de arriba.
 function listaMasVendidos() {
-  const marcados = (window.altProductos || []).filter(p => p.masVendido > 0).sort((a, b) => a.masVendido - b.masVendido);
-  return marcados.length ? marcados.map(p => ({ name: p.nombre, brand: p.marca })) : bestsellers;
+  const marcados = (window.altProductos || []).filter(p => p.masVendido > 0).sort((a, b) => a.masVendido - b.masVendido).map(p => ({ name: p.nombre, brand: p.marca }));
+  const vistos = new Set(marcados.map(m => normalizarNombre(m.name)));
+  return marcados.concat(bestsellers.filter(b => !vistos.has(normalizarNombre(b.name))));
 }
 
 function renderBestsellers() {
   const bsGrid = document.getElementById('bestsellersGrid');
   if (!bsGrid) return;
   bsGrid.innerHTML = '';
-  let rank = 1;
+  const MAX_BS = 5; // el grid tiene 5 columnas
   const tarjetas = Array.from(document.querySelectorAll('.product-card'));
+  const candidatos = [];
   for (const bs of listaMasVendidos()) {
     const k = normalizarNombre(bs.name);
     const card = tarjetas.find(c => normalizarNombre(c.dataset.name || '') === k);
     if (!card) continue;
-    // Omitir si está bajo pedido según el Sheet
     const info = buscarEnInventario(bs.name);
-    if (info && !info.disponible) continue;
-    const imgs = JSON.parse(card.dataset.imgs || '[]');
+    candidatos.push({ bs, card, libre: !(info && !info.disponible) });
+  }
+  // Primero los que se pueden pedir ahora, en orden de ranking; si faltan para llegar a 5, se completan con los de "bajo pedido" (con su etiqueta)
+  const elegidos = candidatos.filter(c => c.libre).slice(0, MAX_BS);
+  if (elegidos.length < MAX_BS) candidatos.filter(c => !c.libre).slice(0, MAX_BS - elegidos.length).forEach(c => elegidos.push(c));
+  elegidos.forEach((c, i) => {
+    const imgs = JSON.parse(c.card.dataset.imgs || '[]');
     const div = document.createElement('div');
     div.className = 'bs-card';
     div.innerHTML = `
-      <div class="bs-img"><img src="${escH(cldThumb(imgs[0] || '', 500))}" alt="${escH(bs.name)}" loading="lazy"/></div>
+      <div class="bs-img"><img src="${escH(cldThumb(imgs[0] || '', 500))}" alt="${escH(c.bs.name)}" loading="lazy"/></div>
       <div class="bs-body">
-        <p class="bs-brand">${escH(bs.brand || card.dataset.brand || '')}</p>
-        <p class="bs-name">${escH(bs.name)}</p>
+        <p class="bs-brand">${escH(c.bs.brand || c.card.dataset.brand || '')}</p>
+        <p class="bs-name">${escH(c.bs.name)}</p>
       </div>
-      <span class="bs-rank">${rank}</span>`;
-    div.addEventListener('click', () => openModal(card));
+      ${c.libre ? '' : '<span class="bs-tag">Bajo pedido</span>'}
+      <span class="bs-rank">${i + 1}</span>`;
+    div.addEventListener('click', () => openModal(c.card));
     bsGrid.appendChild(div);
-    rank++;
-    if (rank > 5) break; // Máximo 5 en el grid
-  }
+  });
 }
 renderBestsellers();
 
