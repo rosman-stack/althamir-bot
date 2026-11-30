@@ -1782,6 +1782,63 @@ function abrirProductoDesdeURL() {
 window.abrirProductoDesdeURL = abrirProductoDesdeURL;
 setTimeout(abrirProductoDesdeURL, 700);
 
+// Compra de decant dentro de la ventana del perfume (Más vendidos, Nuevos ingresos y cualquier tarjeta)
+function renderModalCompra(card) {
+  const body = document.querySelector('#modal .modal-body');
+  const waEl = document.getElementById('modalWA');
+  if (!body || !waEl) return;
+  document.getElementById('modalCompra')?.remove();
+  // Si la tarjeta aún no tiene sus botones (p. ej. recién creada desde el Sheet), se los ponemos primero
+  if (!card.querySelector('.size-btn') && !card.querySelector('.bajo-pedido-aviso')) {
+    try { inicializarBotonesTarjeta(card); } catch (_) {}
+  }
+  const tamanos = Array.from(card.querySelectorAll('.size-selector .size-btn'));
+  const bajoPedido = !!card.querySelector('.bajo-pedido-aviso');
+  const box = document.createElement('div');
+  box.id = 'modalCompra';
+  box.style.cssText = 'margin:0 0 14px';
+  if (tamanos.length && !bajoPedido) {
+    const sel = document.createElement('div');
+    sel.className = 'size-selector';
+    let marcado = tamanos.findIndex(t => t.classList.contains('selected'));
+    if (marcado < 0) marcado = 0;
+    tamanos.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'size-btn' + (i === marcado ? ' selected' : '');
+      b.textContent = t.textContent;
+      b.dataset.size = t.dataset.size;
+      b.dataset.price = t.dataset.price;
+      b.dataset.display = t.dataset.display;
+      b.addEventListener('click', () => {
+        sel.querySelectorAll('.size-btn').forEach(x => x.classList.remove('selected'));
+        b.classList.add('selected');
+      });
+      sel.appendChild(b);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'btn-add-cart';
+    add.textContent = 'Agregar a orden';
+    add.addEventListener('click', () => {
+      const s = sel.querySelector('.size-btn.selected');
+      if (!s) return;
+      addToCart(card, s.dataset.size, parseFloat(s.dataset.price), s.dataset.display);
+      add.textContent = '✓ Agregado';
+      setTimeout(closeModal, 700);
+    });
+    box.appendChild(sel);
+    box.appendChild(add);
+  } else if (bajoPedido) {
+    const av = document.createElement('p');
+    av.style.cssText = 'font-size:12px;color:rgba(240,230,200,0.7);border:1px solid rgba(240,230,200,0.3);border-radius:6px;padding:8px 10px;text-align:center;line-height:1.4';
+    av.textContent = 'Bajo pedido — no está en inventario inmediato. Consulta el tiempo de entrega antes de ordenar.';
+    box.appendChild(av);
+  } else {
+    return;
+  }
+  body.insertBefore(box, waEl);
+}
 function openModal(card) {
   const imgs = JSON.parse(card.dataset.imgs || '[]');
   const brand = card.dataset.brand;
@@ -1795,6 +1852,7 @@ function openModal(card) {
   document.getElementById('modalDesc').textContent = desc;
 
 // WA button
+  renderModalCompra(card);
   const waEl = document.getElementById('modalWA');
   const waBtn = card.querySelector('.btn-wa');
   if (waBtn) {
