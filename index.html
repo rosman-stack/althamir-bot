@@ -344,6 +344,37 @@ body.light-mode .hero-humo.on{opacity:.35}
   .oferta-titulo{font-size:20px}
 }
 </style>
+<style id="regalos-estilos">
+.regalos-section{max-width:980px;margin:0 auto;padding:56px 22px 8px;position:relative;z-index:1;text-align:center}
+.regalos-section[hidden]{display:none}
+.regalos-sub{margin:10px auto 26px;max-width:520px;font-size:14px;color:var(--text-dim);line-height:1.6}
+.regalos-filtros{display:flex;flex-direction:column;gap:14px;margin-bottom:26px;text-align:left}
+.reg-fila{display:flex;flex-direction:column;gap:8px}
+.reg-q{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
+.reg-chips{display:flex;flex-wrap:wrap;gap:8px}
+.reg-chip{min-height:44px;padding:10px 16px;background:transparent;border:1px solid var(--gold-border);color:var(--text-dim);font-family:inherit;font-size:13px;cursor:pointer;transition:all .2s}
+.reg-chip.on{background:var(--gold);border-color:var(--gold);color:#060d08}
+.regalos-resultados{display:grid;grid-template-columns:1fr;gap:14px;text-align:left}
+.reg-card{display:flex;gap:14px;align-items:center;background:var(--bg2);border:1px solid var(--gold-border);border-radius:8px;padding:10px}
+.reg-img{flex:0 0 88px;height:88px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.04)}
+.reg-img img{width:100%;height:100%;object-fit:contain;display:block}
+.reg-info{flex:1;min-width:0}
+.reg-marca{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted)}
+.reg-nombre{font-family:'Playfair Display',serif;font-size:17px;color:var(--text);margin:2px 0 4px}
+.reg-precio{font-size:12px;color:var(--text-dim);margin-bottom:8px}
+.reg-btn{display:inline-block;min-height:40px;padding:10px 14px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-family:inherit;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;text-decoration:none}
+.reg-btn:active{background:var(--gold-dim)}
+.regalos-vacio{grid-column:1/-1;padding:22px 8px;font-size:13px;color:var(--text-dim);text-align:center;line-height:1.6}
+.regalos-pie{display:flex;flex-wrap:wrap;gap:12px 22px;justify-content:center;align-items:center;margin-top:22px}
+.reg-kit{display:inline-block;padding:13px 20px;background:var(--gold);color:#060d08;font-size:11px;letter-spacing:2px;text-transform:uppercase;text-decoration:none}
+.reg-ver{font-size:12px;color:var(--text-dim);text-decoration:underline}
+@media(min-width:700px){
+.regalos-filtros{flex-direction:row;flex-wrap:wrap;gap:18px 34px;justify-content:center}
+.regalos-resultados{grid-template-columns:repeat(3,1fr)}
+.reg-card{flex-direction:column;align-items:stretch;text-align:center;padding:14px}
+.reg-img{flex:none;width:100%;height:170px}
+}
+</style>
 <style id="combo-estilos">
 .oferta-incluye{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim)}
 button.oferta-btn{font-family:inherit;cursor:pointer}
@@ -550,6 +581,39 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
   </a>
 </section>
 
+
+<!-- GUÍA DE REGALOS (temporada): se oculta sola después de REGALOS_HASTA -->
+<section class="regalos-section" id="regalos" aria-label="Guía de regalos" hidden>
+  <p class="section-label">✦ Navidad</p>
+  <h2 class="section-title">Guía de regalos</h2>
+  <p class="regalos-sub">Cuéntanos para quién es y te mostramos opciones que sí tenemos.</p>
+  <div class="regalos-filtros">
+    <div class="reg-fila">
+      <span class="reg-q">¿Para quién?</span>
+      <div class="reg-chips" data-grupo="para">
+        <button type="button" class="reg-chip" data-v="ella">Para ella</button>
+        <button type="button" class="reg-chip" data-v="el">Para él</button>
+        <button type="button" class="reg-chip" data-v="todos">Para cualquiera</button>
+      </div>
+    </div>
+    <div class="reg-fila">
+      <span class="reg-q">¿Qué quieres regalar?</span>
+      <div class="reg-chips" data-grupo="formato">
+        <button type="button" class="reg-chip" data-v="decant">Un decant</button>
+        <button type="button" class="reg-chip" data-v="botella">Botella completa</button>
+      </div>
+    </div>
+    <div class="reg-fila">
+      <span class="reg-q">Presupuesto</span>
+      <div class="reg-chips" data-grupo="presupuesto" id="regPresupuesto"></div>
+    </div>
+  </div>
+  <div class="regalos-resultados" id="regalosResultados" aria-live="polite"></div>
+  <div class="regalos-pie">
+    <a class="reg-kit" id="regalosKit" href="#" target="_blank" rel="noopener noreferrer">Prefiero armar un kit de regalo</a>
+    <a class="reg-ver" href="#catalogo">Ver todo el catálogo</a>
+  </div>
+</section>
 
 <!-- Selector de perfumes para los combos -->
 <div class="combo-overlay" id="comboOverlay" role="dialog" aria-modal="true" aria-labelledby="comboTitulo" hidden>
@@ -2304,6 +2368,150 @@ function renderBestsellers() {
 }
 renderBestsellers();
 
+// ═══ GUÍA DE REGALOS ═══
+// Temporada: la sección se oculta sola después de REGALOS_HASTA (hora de Guatemala). Déjala vacía ('') para mostrarla siempre.
+const REGALOS_HASTA = '2026-12-26';
+// Topes del presupuesto en quetzales (el tercer botón siempre es "Sin límite"). Decant = precio del decant de 10 ml.
+const REGALOS_PRESUPUESTO = { decant: [90, 110], botella: [450, 600] };
+const regalosEstado = { para: 'todos', formato: 'decant', tope: 0 };   // tope 0 = sin límite
+
+function regNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) && n > 0 ? n : 0; }
+function regQ(n) { return 'Q' + (Number.isInteger(n) ? n : n.toFixed(2)); }
+function regalosVigente() {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(REGALOS_HASTA);
+  if (!m) return true;
+  return Date.now() < Date.UTC(+m[1], +m[2] - 1, +m[3], 23 + 6, 59, 59);   // fin de ese día, hora de Guatemala (UTC-6)
+}
+// El género sale de la primera frase de la descripción del Sheet ("Floral oriental femenino. ...")
+function regalosGenero(p) {
+  const frase = String(p.descripcion || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split('.')[0];
+  if (/unisex/.test(frase)) return 'u';
+  if (/femenin/.test(frase)) return 'f';
+  if (/masculin/.test(frase)) return 'm';
+  return '';
+}
+function regalosOpciones() {
+  const e = regalosEstado, prods = window.altProductos || [];
+  const tarjetas = Array.from(document.querySelectorAll('.product-card'));
+  const lista = [];
+  prods.forEach((p, idx) => {
+    const g = regalosGenero(p);
+    if (e.para === 'ella' && g === 'm') return;
+    if (e.para === 'el' && g === 'f') return;
+    let precio = 0, card = null;
+    if (e.formato === 'decant') {
+      if (!p.disponible) return;   // los de bajo pedido no se compran como decant
+      precio = regNum(p.ml10) || regNum(p.ml5);
+      card = tarjetas.find(c => normalizarNombre(c.dataset.name || '') === normalizarNombre(p.nombre));
+      if (!precio || !card) return;
+    } else {
+      precio = regNum(p.botella);
+      if (!precio) return;
+    }
+    if (e.tope && precio > e.tope) return;
+    const exacto = (e.para === 'ella' && g === 'f') || (e.para === 'el' && g === 'm');
+    // Orden: primero el que coincide exacto con el género, luego los marcados "Más vendido", luego el orden del Sheet
+    lista.push({ p, card, precio, orden: [exacto ? 0 : 1, p.masVendido > 0 ? p.masVendido : 5000, idx] });
+  });
+  lista.sort((a, b) => a.orden[0] - b.orden[0] || a.orden[1] - b.orden[1] || a.orden[2] - b.orden[2]);
+  return lista.slice(0, 3);
+}
+function regalosTrack(n, d) { try { if (window.altTrack) window.altTrack(n, d || {}); } catch (_) {} }
+function renderRegalos() {
+  const sec = document.getElementById('regalos');
+  if (!sec) return;
+  if (!regalosVigente() || !(window.altProductos || []).length) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const e = regalosEstado;
+
+  if (!sec.dataset.listo) {
+    sec.dataset.listo = '1';
+    sec.addEventListener('click', ev => {
+      const chip = ev.target.closest('.reg-chip');
+      if (chip) {
+        const grupo = chip.parentElement.dataset.grupo, v = chip.dataset.v;
+        if (grupo === 'para') regalosEstado.para = v;
+        else if (grupo === 'formato') { regalosEstado.formato = v; regalosEstado.tope = 0; }
+        else if (grupo === 'presupuesto') regalosEstado.tope = Number(v) || 0;
+        regalosTrack('regalos_filtro', { grupo: grupo, valor: v });
+        renderRegalos();
+        return;
+      }
+      if (ev.target.closest('#regalosKit')) {
+        regalosTrack('regalos_kit_click');
+        const of = document.getElementById('ofertas');
+        if (of && of.style.display !== 'none' && of.offsetParent !== null) {   // hay ofertas activas: llevamos al cliente a verlas
+          ev.preventDefault();
+          of.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+  }
+
+  sec.querySelectorAll('.reg-chips[data-grupo="para"] .reg-chip').forEach(b => b.classList.toggle('on', b.dataset.v === e.para));
+  sec.querySelectorAll('.reg-chips[data-grupo="formato"] .reg-chip').forEach(b => b.classList.toggle('on', b.dataset.v === e.formato));
+  const pres = document.getElementById('regPresupuesto');
+  const topes = REGALOS_PRESUPUESTO[e.formato];
+  pres.textContent = '';
+  [topes[0], topes[1], 0].forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'reg-chip' + (e.tope === t ? ' on' : '');
+    b.dataset.v = String(t);
+    b.textContent = t ? 'Hasta ' + regQ(t) : 'Sin límite';
+    pres.appendChild(b);
+  });
+
+  const cont = document.getElementById('regalosResultados');
+  cont.textContent = '';
+  const ops = regalosOpciones();
+  if (!ops.length) {
+    const v = document.createElement('p');
+    v.className = 'regalos-vacio';
+    v.textContent = 'Con esos filtros no tenemos opciones ahora. Prueba otro presupuesto o escríbenos y te asesoramos.';
+    cont.appendChild(v);
+  }
+  ops.forEach(o => {
+    const p = o.p, img = (p.imagenes && p.imagenes[0]) || p.imagen || '';
+    let precioTxt;
+    if (e.formato === 'decant') {
+      const partes = [];
+      if (regNum(p.ml10)) partes.push('10 ml ' + regQ(regNum(p.ml10)));
+      if (regNum(p.ml5)) partes.push('5 ml ' + regQ(regNum(p.ml5)));
+      precioTxt = partes.join(' · ');
+    } else {
+      precioTxt = 'Botella ' + regQ(o.precio) + (p.tamBotella ? ' · ' + p.tamBotella : '');
+    }
+    const div = document.createElement('div');
+    div.className = 'reg-card';
+    div.innerHTML = '<div class="reg-img"><img src="' + escH(cldThumb(img, 400)) + '" alt="' + escH(p.nombre) + '" loading="lazy"></div>' +
+      '<div class="reg-info"><p class="reg-marca">' + escH(p.marca) + '</p><p class="reg-nombre">' + escH(p.nombre) + '</p>' +
+      '<p class="reg-precio">' + escH(precioTxt) + '</p></div>';
+    const info = div.querySelector('.reg-info');
+    if (e.formato === 'decant') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'reg-btn';
+      btn.textContent = 'Ver y agregar';
+      btn.addEventListener('click', () => { regalosTrack('regalos_ver', { perfume: p.nombre }); openModal(o.card); });
+      info.appendChild(btn);
+    } else {
+      const a = document.createElement('a');
+      a.className = 'reg-btn';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'Preguntar por la botella';
+      a.href = 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('Hola Althamir 👋, quiero regalar la botella de *' + p.nombre + '* (' + regQ(o.precio) + '). ¿Me ayudas?');
+      a.addEventListener('click', () => regalosTrack('regalos_botella', { perfume: p.nombre }));
+      info.appendChild(a);
+    }
+    cont.appendChild(div);
+  });
+
+  const kit = document.getElementById('regalosKit');
+  if (kit) kit.href = 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('Hola Althamir 👋, quiero armar un kit de regalo con decants. ¿Qué opciones tienen?');
+}
+
 // ═══ NUEVOS INGRESOS ═══
 // Toma los últimos NUEVOS_MAX productos ACTIVOS (Disponible = Si) según el orden de las filas del Sheet.
 // Para que un perfume aparezca aquí basta agregarlo al final del Sheet; los más viejos salen solos.
@@ -2887,6 +3095,7 @@ async function cargarInventario() {
     aplicarImagenesSheet();
     renderBestsellers();
     renderNuevosIngresos(productos);
+    try { renderRegalos(); } catch (err) { console.warn('[Regalos]', err); }
     if (window.altVialPrecios) window.altVialPrecios(productos);
     updateCounterDisponibles();
     if (typeof window.abrirProductoDesdeURL === 'function') window.abrirProductoDesdeURL();
