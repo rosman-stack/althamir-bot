@@ -25,3 +25,14 @@
   to = "/.netlify/functions/sitemap"
   status = 200
   force = true
+# ── Páginas de categoría (por género y por marca) ──
+[[redirects]]
+  from = "/perfumes-arabes"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/perfumes-arabes/*"
+  to = "/.netlify/functions/categoria?slug=:splat"
+  status = 200
+  force = true

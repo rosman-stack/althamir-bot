@@ -201,6 +201,8 @@ const NOOR_SYSTEM_BASE = `Eres Noor, la asistente virtual de ALTHAMIR por WhatsA
 - El envío/entrega/delivery es un cargo APARTE del precio del decant. Cuando pregunten por "envío", "entrega", "delivery" o "cuánto cuesta que me lo lleven", responde con estos montos exactos — NUNCA con el precio de una fragancia:
   - Ciudad de Guatemala (capital): Q30
   - Interior del país: Q40
+  - Tiempo de entrega: una vez despachado el pedido, la mensajería lo entrega en 1 a 2 días (depende de la mensajería). NUNCA prometas entrega el mismo día; solo si un asesor ya se lo confirmó al cliente. Si insisten en el mismo día, invítalos a escribir la palabra *asesor*.
+  - Navidad: los pedidos pagados hasta el domingo 20 de diciembre llegan antes del 24. Pasada esa fecha NO garantices entrega antes de Navidad; pásalos con un asesor (palabra *asesor*).
 - Ejemplo de cómo distinguir la pregunta:
   Cliente: "¿Cuánto cuesta el envío?" → Respuesta correcta: "El envío es Q30 dentro de la capital o Q40 al interior 📦"
   Cliente: "¿Cuánto cuesta Yara Moi?" → Respuesta correcta: da el precio del decant de esa fragancia (5ml/10ml), no el costo de envío.
@@ -915,7 +917,7 @@ const PORT = process.env.PORT || 3000;
 const AVISOS_CFG = {
   pagoPrimerAvisoH: 2, pagoSegundoAvisoH: 24, pagoMaxH: 72,
   resenaDesdeD: 5, resenaHastaD: 8, recompraDesdeD: 21, recompraHastaD: 26,
-  maxPorLista: 6, maxEnlaces: 4, maxRecordatoriosPorRevision: 6, resumenDesdeHora: 9, resumenHastaHora: 12
+  maxPorLista: 6, maxEnlaces: 4, maxRecordatoriosPorRevision: 6, resumenDesdeHora: 9, resumenHastaHora: 12, envioMaxD: 5
 };
 const HORA_MS = 3600 * 1000, DIA_MS = 24 * HORA_MS;
 const avisosCargados = pedidos.cargarAvisos().catch(e => { console.error('[Avisos] No se pudo leer la pestaña Avisos (se seguirá sin memoria de avisos previos):', e.message); });
@@ -1056,6 +1058,46 @@ async function enviarRecordatoriosPago() {
   return enviados;
 }
 
+// ─── Aviso de envío: cuando pones un pedido como "Enviado" con su guía, te llega por Telegram el mensaje ya escrito para el cliente ───
+// Para que reconozca la mensajería, escribe la guía con su nombre en el Sheet: "Forza 1234567", "Cargo Expreso 987", "Boxful 555".
+const COURIERS = [
+  { clave: 'forza', nombre: 'Forza Delivery Express', url: 'https://www.forzadelivery.com/' },
+  { clave: 'cargo', nombre: 'Cargo Expreso', url: '' },
+  { clave: 'boxful', nombre: 'Boxful', url: '' }
+];
+function courierDeGuia(guia) {
+  const t = String(guia || '').toLowerCase();
+  return COURIERS.find(c => t.includes(c.clave)) || null;
+}
+function numeroDeGuia(guia) {
+  const g = String(guia || '').trim();
+  const limpio = g.replace(/forza(\s+delivery)?(\s+express)?|cargo(\s+expreso)?|boxful/gi, '').replace(/^[\s:#\-–—.]+/, '').trim();
+  return limpio || g;
+}
+function msgEnvio(p) {
+  const n = nombrePila(p.cliente), c = courierDeGuia(p.guia), g = numeroDeGuia(p.guia);
+  let t = `Hola${n ? ' ' + n : ''} 😊 Tu pedido ${p.orderId} ya va en camino${c ? ' con ' + c.nombre : ''}. Tu número de guía es *${g}*.`;
+  if (c && c.url) t += `\nPuedes rastrearlo en ${c.url} (entra a «Rastrear» y pega tu guía).`;
+  t += `\nTambién lo ves en https://althamirgt.com con «Mis pedidos» (tu teléfono y tu número de orden). ¡Gracias por tu compra! 🖤`;
+  return t;
+}
+async function enviarAvisosEnvio() {
+  const C = AVISOS_CFG, ahora = Date.now();
+  let enviados = 0;
+  for (const p of await pedidos.listarPedidos()) {
+    const estado = String(p.estado || '').trim().toLowerCase();
+    if (!['enviado', 'en tránsito', 'en transito'].includes(estado) || !p.guia || !p.fecha) continue;
+    if (ahora - p.fecha > C.envioMaxD * DIA_MS || pedidos.yaAvisado(p.orderId, 'envio')) continue;
+    if (enviados >= C.maxRecordatoriosPorRevision) break;
+    await telegramEnviarAdmin(
+      `🚚 Pedido en camino · ${p.orderId}\n${p.cliente || 'Cliente'} · guía ${p.guia}\n` +
+      `Toca para avisarle, el mensaje ya viene escrito:\n${enlaceWA(p.telefono, msgEnvio(p))}`, null);
+    await pedidos.registrarAviso(p.orderId, 'envio');
+    enviados++;
+  }
+  return enviados;
+}
+
 let avisosEnCurso = false;
 async function revisarAvisos() { // se ejecuta cada 15 minutos
   if (avisosEnCurso) return;
@@ -1067,6 +1109,7 @@ async function revisarAvisos() { // se ejecuta cada 15 minutos
       await enviarResumenDiario(hoy);
     }
     if (enHorario(new Date(ahora))) await enviarRecordatoriosPago();
+    if (enHorario(new Date(ahora))) await enviarAvisosEnvio();
   } catch (e) {
     console.error('[Avisos] Error en la revisión programada:', e.message);
   } finally { avisosEnCurso = false; }

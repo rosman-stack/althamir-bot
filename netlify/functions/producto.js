@@ -5,7 +5,8 @@
 // estructurados que Google usa para mostrar precio y disponibilidad, y funciona aunque el Sheet no responda.
 
 'use strict';
-const { cargarCatalogo, SITIO } = require('./lib/catalogo');
+const { cargarCatalogo, SITIO, normalizar } = require('./lib/catalogo');
+const { RUTA, categoriasDe } = require('./lib/categorias');
 const { snippet, gaIdPorDefecto } = require('./lib/analitica-snippet');
 
 const WHATSAPP = '50252547623';
@@ -42,8 +43,13 @@ function paginaProducto(p, todos) {
   const precioTxt = tamanos.map(t => `${t.ml} ml (${dinero(t.precio)})`).join(' y ');
   const desc = p.descripcion || `${p.nombre} de ${p.marca}.`;
   const primeraFrase = recortar(desc.split(/(?<=[.!?])\s/)[0], 90);
-  const titulo = recortar(`${p.nombre} ${p.marca}: decant ${tamanos.map(t => t.ml).join(' y ')} ml | Althamir GT`, 64);
-  const metaDesc = recortar(`${p.nombre} de ${p.marca}: decants de ${precioTxt || '5 y 10 ml'} en Guatemala. ${primeraFrase}`, 158);
+  const marcaCorta = String(p.marca).split('·')[0].trim() || p.marca;
+  const nombreCompleto = normalizar(p.nombre).includes(normalizar(marcaCorta)) ? p.nombre : `${p.nombre} ${marcaCorta}`;
+  const desde = tamanos.length ? Math.min(...tamanos.map(t => t.precio)) : null;
+  const sufijoTitulo = desde ? ` desde ${dinero(desde)}` : ' 5 y 10 ml';
+  const opcionesTitulo = [`${nombreCompleto} en Guatemala: decant${sufijoTitulo} | Althamir GT`, `${nombreCompleto} en Guatemala: decant${sufijoTitulo}`, `${nombreCompleto}: decant${sufijoTitulo} | Althamir GT`, `${nombreCompleto}: decant${sufijoTitulo}`];
+  const titulo = opcionesTitulo.find(t => t.length <= 64) || recortar(opcionesTitulo[3], 64);
+  const metaDesc = recortar(`${nombreCompleto}: decants de ${precioTxt || '5 y 10 ml'} y botella completa en Guatemala. ${primeraFrase}`, 158);
   const imagen = p.imagenes[0] || IMAGEN_SOCIAL;
   const precioBase = tamanos.length ? tamanos[0].precio : undefined;
   const disponibilidad = p.disponible ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder';
@@ -60,15 +66,23 @@ function paginaProducto(p, todos) {
       seller: { '@type': 'Organization', name: 'Althamir GT', url: SITIO }
     }));
   }
+  const catsFicha = categoriasDe(p, todos);
+  const catPrincipal = catsFicha.marca || catsFicha.genero;
   const migas = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITIO + '/' },
-    { '@type': 'ListItem', position: 2, name: 'Catálogo', item: SITIO + '/#catalogo' },
+    catPrincipal ? { '@type': 'ListItem', position: 2, name: catPrincipal.nombre, item: SITIO + RUTA + catPrincipal.slug } : { '@type': 'ListItem', position: 2, name: 'Catálogo', item: SITIO + '/#catalogo' },
     { '@type': 'ListItem', position: 3, name: p.nombre, item: url } ] };
 
   const relacionados = todos.filter(x => x.slug !== p.slug && x.categoria === p.categoria).concat(todos.filter(x => x.slug !== p.slug && x.categoria !== p.categoria)).slice(0, 4);
   const msgPedido = `Hola Althamir 👋 Me interesa el decant de *${p.nombre}* (${p.marca}). ¿Está disponible?`;
   const msgBotella = `Hola, me interesa conocer el precio de botella completa de *${p.nombre}*. ¿Podrías ayudarme?`;
   const utm = `utm_source=tienda&utm_medium=referral&utm_term=ficha&utm_campaign=${encodeURIComponent(p.slug)}`;
+  const crumbCat = catPrincipal ? `<a href="${RUTA}${esc(catPrincipal.slug)}">${esc(catPrincipal.nombre)}</a>` : 'Catálogo';
+  const enlacesCat = [
+    catsFicha.marca && `<a href="${RUTA}${esc(catsFicha.marca.slug)}">Más perfumes de ${esc(catsFicha.marca.marca)}</a>`,
+    catsFicha.genero && `<a href="${RUTA}${esc(catsFicha.genero.slug)}">${esc(catsFicha.genero.nombre)}</a>`
+  ].filter(Boolean);
+  const bloqueCat = enlacesCat.length ? `<p class="pp-links">Explora más: ${enlacesCat.join(' · ')}</p>` : '';
 
   const filasPrecio = tamanos.map(t => `<li><span>Decant ${t.ml} ml</span><strong>${dinero(t.precio)}</strong></li>`).join('');
   const miniaturas = p.imagenes.slice(1, 5).map(u => `<img src="${esc(u)}" alt="${esc(p.nombre)}, otra foto" loading="lazy">`).join('');
@@ -126,7 +140,7 @@ ${snippet.replace('__GA_ID__', GA_ID)}
 </head>
 <body>
 <div class="pp">
-  <div class="pp-top"><a href="/">← Volver a la tienda</a><span class="pp-crumbs">Inicio › Catálogo › ${esc(p.nombre)}</span></div>
+  <div class="pp-top"><a href="/">← Volver a la tienda</a><span class="pp-crumbs">Inicio › ${crumbCat} › ${esc(p.nombre)}</span></div>
   <main class="pp-grid">
     <div>
       <div class="pp-foto"><img src="${esc(imagen)}" alt="${esc(p.nombre)} de ${esc(p.marca)}, decant" fetchpriority="high"></div>
@@ -144,9 +158,10 @@ ${snippet.replace('__GA_ID__', GA_ID)}
         <a class="pp-btn btn-wa" href="${esc(wa(msgBotella))}" target="_blank" rel="noopener">Cotizar la botella completa</a>
         <button class="pp-btn" type="button" id="pp-compartir">Compartir este perfume</button>
       </div>
-      <p class="pp-nota">Un decant es una porción del perfume original en un atomizador de 5 o 10 ml: el mismo aroma, para probarlo antes de comprar el frasco. Envíos solo dentro de Guatemala (Q30 capital, Q40 interior). Precios y disponibilidad pueden cambiar.</p>
+      <p class="pp-nota">Un decant es una porción del perfume original en un atomizador de 5 o 10 ml: el mismo aroma, para probarlo antes de comprar el frasco. Envíos solo dentro de Guatemala (Q30 capital, Q40 interior), con entrega en 1 a 2 días una vez despachado. Precios y disponibilidad pueden cambiar.</p>
     </div>
   </main>
+  ${bloqueCat}
   ${relacionados.length ? `<section class="pp"><h2>También te puede gustar</h2><div class="pp-rel">${relacionados.map(r => `<a href="/p/${esc(r.slug)}"><small>${esc(r.marca)}</small>${esc(r.nombre)}</a>`).join('')}</div></section>` : ''}
   <p class="pp-links">¿Primera vez con decants? Lee <a href="https://herramientas.althamirgt.com/guias/que-es-un-decant/?${utm}">qué es un decant</a>, calcula <a href="https://herramientas.althamirgt.com/costo-por-spray/?${utm}">cuánto te cuesta cada spray</a> o haz el <a href="https://herramientas.althamirgt.com/test-de-perfumes/?${utm}">test para encontrar tu aroma</a>.</p>
   <div class="pp-pie"><span>Althamir GT · Perfumería árabe en Guatemala</span><a href="/">Tienda</a><a href="https://herramientas.althamirgt.com/guias/?${utm}">Guías</a><a href="https://herramientas.althamirgt.com/privacidad/">Privacidad</a><span id="altCookiesWrap"><a href="#cookies" id="altCookiesLink">Cookies</a></span></div>
