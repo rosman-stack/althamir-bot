@@ -69,7 +69,9 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Jost:wght@200;300;400;500&display=swap&font-display=swap" rel="stylesheet"/>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Jost:wght@200;300;400;500&display=swap&font-display=swap"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Jost:wght@200;300;400;500&display=swap&font-display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Jost:wght@200;300;400;500&display=swap&font-display=swap" rel="stylesheet"/></noscript>
 <link rel="stylesheet" href="styles.css">
 <style>
 /* Carrusel de fotos dentro de la tarjeta del catálogo (grid).
@@ -382,6 +384,12 @@ select.ref-chip{-webkit-appearance:none;appearance:none}
 #pendCerrar{width:40px;background:transparent;border:1px solid var(--gold-border);color:var(--text-dim)}
 html.modo-app .pend-banner{bottom:calc(92px + var(--tab-h))}
 </style>
+<style id="bloque-tienda-estilos">
+.cart-upsell{margin:0 0 12px;padding:10px 12px;border:1px dashed var(--gold-border);border-radius:12px;background:rgba(201,168,76,.06);font-size:12px;line-height:1.45;color:var(--text)}
+.cart-upsell[hidden]{display:none}
+.cart-upsell b{color:var(--gold);font-weight:500}
+.cart-upsell button{display:block;margin-top:8px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-family:inherit;font-size:12px;cursor:pointer}
+</style>
 <style id="regalos-estilos">
 .regalos-section{max-width:980px;margin:0 auto;padding:56px 22px 8px;position:relative;z-index:1;text-align:center}
 .regalos-section[hidden]{display:none}
@@ -496,7 +504,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
 .faq-resp{padding:0 22px 20px;color:var(--text-dim);line-height:1.75;font-size:14px}
 .faq-resp a{color:var(--gold)}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Qué es un decant?", "acceptedAnswer": {"@type": "Answer", "text": "Es una porción de un perfume original, pasada del frasco grande a un atomizador de 5 o 10 ml. Es el mismo perfume en otro envase: te permite probarlo varios días antes de decidir si compras el frasco completo."}}, {"@type": "Question", "name": "¿Los perfumes son originales?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Trabajamos con perfumes originales de proveedores locales e internacionales que verificamos previamente. Si se demuestra que un producto no es original, lo cambiamos por el mismo producto original: tienes 15 días desde que lo recibes para reportarlo. Conoce la <a href='https://herramientas.althamirgt.com/garantia/'>garantía de originalidad</a>. Si tienes cualquier duda, escríbenos y te ayudamos."}}, {"@type": "Question", "name": "¿Cuántos sprays rinde un decant?", "acceptedAnswer": {"@type": "Answer", "text": "Cada mililitro da unos 10 sprays. Un decant de 10 ml rinde alrededor de 100 sprays (unos 20 días con 5 sprays al día) y uno de 5 ml, unos 50."}}, {"@type": "Question", "name": "¿Cómo hago mi pedido?", "acceptedAnswer": {"@type": "Answer", "text": "Agrega tus decants al carrito y envía el pedido por WhatsApp, o paga con tarjeta desde la tienda. Después puedes ver el estado de tu pedido en la sección «Mis pedidos» con tu número de teléfono."}}, {"@type": "Question", "name": "¿Cuánto cuesta el envío y a dónde llegan?", "acceptedAnswer": {"@type": "Answer", "text": "Enviamos solo dentro de Guatemala: Q30 a la capital y Q40 al interior. Una vez despachado, tu pedido llega en 1 a 2 días, según la mensajería. La entrega el mismo día solo aplica si te lo confirmamos al hacer tu pedido."}}, {"@type": "Question", "name": "¿Qué formas de pago aceptan?", "acceptedAnswer": {"@type": "Answer", "text": "Puedes pagar con tarjeta desde la tienda o hacer tu pedido por WhatsApp. Si prefieres otra forma de pago, consúltanos por WhatsApp y te confirmamos las opciones."}}, {"@type": "Question", "name": "¿Venden botellas completas?", "acceptedAnswer": {"@type": "Answer", "text": "Sí, las cotizamos con un asesor perfume por perfume. Escríbenos por WhatsApp con el perfume y el tamaño que buscas."}}, {"@type": "Question", "name": "¿Y si el perfume que busco no está en la tienda?", "acceptedAnswer": {"@type": "Answer", "text": "Escríbenos por WhatsApp: con gusto consultamos si podemos conseguirlo."}}, {"@type": "Question", "name": "¿Cuál es su horario de atención?", "acceptedAnswer": {"@type": "Answer", "text": "Lunes a sábado de 9am a 8pm. Fuera de ese horario te respondemos en cuanto abramos."}}, {"@type": "Question", "name": "¿Cómo sé qué aroma me conviene?", "acceptedAnswer": {"@type": "Answer", "text": "Haz el test gratis de 3 preguntas, que te recomienda una familia de aromas según la ocasión, el clima y tu gusto, o escríbenos y te recomendamos."}}, {"@type": "Question", "name": "¿Cómo debo guardar mi decant?", "acceptedAnswer": {"@type": "Answer", "text": "Lejos del calor y de la luz, con el atomizador bien cerrado. Evita dejarlo en el carro o en el baño. Hay más consejos en nuestra guía para guardar perfumes y decants."}}, {"@type": "Question", "name": "¿Hacen ventas al mayoreo o regalos corporativos?", "acceptedAnswer": {"@type": "Answer", "text": "Escríbenos por WhatsApp con la cantidad de unidades y la fecha en que lo necesitas, y un asesor te prepara una propuesta."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Qué es un decant?", "acceptedAnswer": {"@type": "Answer", "text": "Es una porción de un perfume original, pasada del frasco grande a un atomizador de 5 o 10 ml. Es el mismo perfume en otro envase: te permite probarlo varios días antes de decidir si compras el frasco completo."}}, {"@type": "Question", "name": "¿Los perfumes son originales?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Trabajamos con perfumes originales de proveedores locales e internacionales que verificamos previamente. Si se demuestra que un producto no es original, lo cambiamos por el mismo producto original: tienes 15 días desde que lo recibes para reportarlo. Conoce la <a href='https://herramientas.althamirgt.com/garantia/'>garantía de originalidad</a>. Si tienes cualquier duda, escríbenos y te ayudamos."}}, {"@type": "Question", "name": "¿Cuántos sprays rinde un decant?", "acceptedAnswer": {"@type": "Answer", "text": "Cada mililitro da unos 10 sprays. Un decant de 10 ml rinde alrededor de 100 sprays (unos 20 días con 5 sprays al día) y uno de 5 ml, unos 50."}}, {"@type": "Question", "name": "¿Cómo hago mi pedido?", "acceptedAnswer": {"@type": "Answer", "text": "Agrega tus decants al carrito y envía el pedido por WhatsApp, o paga con tarjeta desde la tienda. Después puedes ver el estado de tu pedido en la sección «Mis pedidos» con tu número de teléfono."}}, {"@type": "Question", "name": "¿Cuánto cuesta el envío y a dónde llegan?", "acceptedAnswer": {"@type": "Answer", "text": "Enviamos solo dentro de Guatemala: Q30 a la capital y Q40 al interior. Una vez despachado, tu pedido llega en 1 a 2 días, según la mensajería. La entrega el mismo día solo aplica si te lo confirmamos al hacer tu pedido."}}, {"@type": "Question", "name": "¿Qué formas de pago aceptan?", "acceptedAnswer": {"@type": "Answer", "text": "Puedes pagar con tarjeta desde la tienda o hacer tu pedido por WhatsApp. Si prefieres otra forma de pago, consúltanos por WhatsApp y te confirmamos las opciones."}}, {"@type": "Question", "name": "¿Venden botellas completas?", "acceptedAnswer": {"@type": "Answer", "text": "Sí, las cotizamos con un asesor perfume por perfume. Escríbenos por WhatsApp con el perfume y el tamaño que buscas."}}, {"@type": "Question", "name": "¿Y si el perfume que busco no está en la tienda?", "acceptedAnswer": {"@type": "Answer", "text": "Escríbenos por WhatsApp: con gusto consultamos si podemos conseguirlo."}}, {"@type": "Question", "name": "¿Cuál es su horario de atención?", "acceptedAnswer": {"@type": "Answer", "text": "Lunes a sábado de 9am a 8pm. Fuera de ese horario te respondemos en cuanto abramos."}}, {"@type": "Question", "name": "¿Cómo sé qué aroma me conviene?", "acceptedAnswer": {"@type": "Answer", "text": "Haz el test gratis de 3 preguntas, que te recomienda una familia de aromas según la ocasión, el clima y tu gusto, o escríbenos y te recomendamos."}}, {"@type": "Question", "name": "¿Cómo debo guardar mi decant?", "acceptedAnswer": {"@type": "Answer", "text": "Lejos del calor y de la luz, con el atomizador bien cerrado. Evita dejarlo en el carro o en el baño. Hay más consejos en nuestra guía para guardar perfumes y decants."}}, {"@type": "Question", "name": "¿Hacen ventas al mayoreo o regalos corporativos?", "acceptedAnswer": {"@type": "Answer", "text": "Escríbenos por WhatsApp con la cantidad de unidades y la fecha en que lo necesitas, y un asesor te prepara una propuesta."}}, {"@type": "Question", "name": "¿Venden lociones árabes?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. En Guatemala muchas personas le dicen «loción» al perfume: vendemos perfumes árabes originales en decants de 5 y 10 ml, para probarlos, y en botellas completas por WhatsApp. Puedes verlos por categoría: para mujer, para hombre o unisex."}}, {"@type": "Question", "name": "¿Dónde comprar perfumes árabes originales en Guatemala?", "acceptedAnswer": {"@type": "Answer", "text": "En Althamir GT: una tienda en línea con envíos a todo el país. Trabajamos con proveedores que verificamos y damos garantía de originalidad: si algún producto no fuera original, lo cambiamos por el mismo producto original dentro de los 15 días de recibido. Puedes pedir desde la tienda o por WhatsApp."}}, {"@type": "Question", "name": "¿Cuál es la diferencia entre un perfume y una loción?", "acceptedAnswer": {"@type": "Answer", "text": "En Guatemala se usan casi como sinónimos. Lo que sí cambia es la concentración de esencia: un Eau de Parfum (EDP) tiene más aceite aromático y suele durar más que un Eau de Toilette (EDT), que es más ligero."}}]}</script>
     <!-- Google AdSense: verificación del dominio (no carga anuncios en la tienda) -->
     <meta name="google-adsense-account" content="ca-pub-8914389946590196" />
 </head>
@@ -504,7 +512,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
 
 <!-- PRELOADER -->
 <div id="preloader">
-  <img class="preloader-logo" src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_600,f_auto,q_auto/imagen_001_q9ncz3.png" alt="Althamir" fetchpriority="high"/>
+  <img class="preloader-logo" src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,f_auto,q_auto/imagen_001_q9ncz3.png" alt="Althamir" fetchpriority="high"/>
   <div class="preloader-bar"></div>
   <p class="preloader-text">Cargando fragancias</p>
 </div>
@@ -569,7 +577,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
   <div class="hero-bg"></div>
   <canvas class="hero-humo" id="humoCanvas" aria-hidden="true"></canvas>
   <div class="hero-ornament"></div>
-  <img class="hero-logo" src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_600,f_auto,q_auto/imagen_001_q9ncz3.png" loading="eager" fetchpriority="high" alt="Althamir"/>
+  <img class="hero-logo" src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,f_auto,q_auto/imagen_001_q9ncz3.png" loading="eager" fetchpriority="high" alt="Althamir"/>
   <p class="hero-eyebrow">Perfumería Árabe · Diseñador · Nicho</p>
   <h1 class="hero-title">Althamir<span>Fragancias de Oriente</span></h1>
   <div class="hero-divider"></div>
@@ -844,7 +852,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
     </div>
     <div class="brand-grid">
 <div class="product-card" data-id="0" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_002_vis3s7.png", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_003_e0kg5w.png", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_004_lrhn7a.png"]' data-brand="Lattafa" data-name="Yara Moi" data-desc="Floral oriental femenino. Durazno y jazmín en la salida. Corazón de caramelo y ámbar cálido. Base de pachulí y sándalo. Dulce, cremoso y envolvente." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_005_erqyr0.png" alt="Yara Moi" loading="lazy"/><div class="img-count">3</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_005_erqyr0.png" alt="Yara Moi" loading="lazy"/><div class="img-count">3</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-yara-moi">Yara Moi</a></h3>
@@ -856,7 +864,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="1" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/v1776008984/1775766573908_idoxoj.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_006_derlm4.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_007_iawnyj.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_008_exf8z7.jpg"]' data-brand="Lattafa" data-name="Yara Rosa" data-desc="Vainilla oriental femenino. Heliotropo, orquídea y mandarina en la salida. Corazón de acuerdo goloso y frutas tropicales. Base de vainilla, almizcle y sándalo. Dulce, adictivo y de excelente proyección." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776008984/1775766573908_idoxoj.jpg" alt="Yara Rosa" loading="lazy"/><span class="card-badge badge-popular">Popular</span><div class="img-count">4</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776008984/1775766573908_idoxoj.jpg" alt="Yara Rosa" loading="lazy"/><span class="card-badge badge-popular">Popular</span><div class="img-count">4</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-yara-rosa">Yara Rosa</a></h3>
@@ -868,7 +876,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="2" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_010_kg0v3a.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_011_kr0vpa.jpg"]' data-brand="Lattafa" data-name="Yara Tous" data-desc="Frutal tropical femenino. Coco, mango y maracuyá en la salida. Corazón floral de jazmín, heliotropo y azahar. Base de vainilla, cachemira y almizcle. Vibrante y perfecta para días cálidos." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_012_j7ovdr.jpg" alt="Yara Tous" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_012_j7ovdr.jpg" alt="Yara Tous" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-yara-tous">Yara Tous</a></h3>
@@ -880,7 +888,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="3" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_013_jdt9er.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_014_skzicv.jpg"]' data-brand="Lattafa" data-name="Asad" data-desc="Oriental especiado masculino. Pimienta negra, tabaco y piña en la salida. Corazón de pachulí, café e iris. Base ambarada de vainilla, madera seca y labdano. Cálido, intenso y adictivo." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_015_u0bg1t.jpg" alt="Asad" loading="lazy"/><span class="card-badge badge-popular">Popular</span><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_015_u0bg1t.jpg" alt="Asad" loading="lazy"/><span class="card-badge badge-popular">Popular</span><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-asad">Asad</a></h3>
@@ -892,7 +900,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="4" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/v1776007678/1775701097875_o8hxvj.png", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_016_dcv5j2.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_017_lqei0l.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_018_da975q.jpg"]' data-brand="Lattafa" data-name="Ra'ed Luxe" data-desc="Aromático afrutado unisex. Sandía, piña y pimienta rosa en la salida. Corazón herbal de lavanda y salvia. Base de vetiver, sándalo, ámbar y almizcle. Fresco, frutal y muy versátil." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776007678/1775701097875_o8hxvj.png" alt="Ra'ed Luxe" loading="lazy"/><div class="img-count">4</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776007678/1775701097875_o8hxvj.png" alt="Ra'ed Luxe" loading="lazy"/><div class="img-count">4</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-raed-luxe">Ra'ed Luxe</a></h3>
@@ -915,7 +923,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
     </div>
   </div>
     <div class="product-card" data-id="8" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/v1776009030/1775623217558_kqe5hw.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_030_m48agw.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_031_diurl2.jpg"]' data-brand="Lattafa" data-name="Bade'e Al Oud Amethyst" data-desc="Floral oriental unisex. Pimienta rosa y bergamota en la salida. Corazón de rosa turca, rosa búlgara y jazmín. Base de oud, ámbar y vainilla. Rico, floral y de larga duración." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776009030/1775623217558_kqe5hw.jpg" alt="Bade'e Al Oud Amethyst" loading="lazy"/><div class="img-count">3</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776009030/1775623217558_kqe5hw.jpg" alt="Bade'e Al Oud Amethyst" loading="lazy"/><div class="img-count">3</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-badee-al-oud-amethyst">Bade'e Al Oud Amethyst</a></h3>
@@ -939,7 +947,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="10" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_036_st31p9.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_037_fgywwd.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_038_rnmmhw.jpg"]' data-brand="Lattafa" data-name="Fakhar Black" data-desc="Aromático afrutado masculino. Manzana, bergamota y jengibre en la salida. Corazón de lavanda, salvia y bayas de enebro. Base de haba tonka, cedro y amberwood. Fresco, versátil y muy proyectante." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_039_lqghlr.jpg" alt="Fakhar Black" loading="lazy"/><div class="img-count">3</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_039_lqghlr.jpg" alt="Fakhar Black" loading="lazy"/><div class="img-count">3</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-fakhar-black">Fakhar Black</a></h3>
@@ -951,7 +959,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="11" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/v1776007677/1775766981111_opsqsi.png", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_040_caltpl.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_041_uh8hst.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_042_ug8ujx.jpg"]' data-brand="Lattafa" data-name="Fakhar Gold" data-desc="Floral amaderado unisex. Notas cítricas y solares en la salida. Corazón de tuberosa con notas solares. Base de ámbar, cachemira y cuero. Elegante, seductor y de larga permanencia." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776007677/1775766981111_opsqsi.png" alt="Fakhar Gold" loading="lazy"/><div class="img-count">4</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776007677/1775766981111_opsqsi.png" alt="Fakhar Gold" loading="lazy"/><div class="img-count">4</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-fakhar-gold">Fakhar Gold</a></h3>
@@ -963,7 +971,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="12" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_044_vbjlew.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_045_azcyhr.jpg"]' data-brand="Lattafa" data-name="Fakhar Rose" data-desc="Floral femenino exuberante. Frutas, lirio y granada en la salida. Corazón de tuberosa, jazmín, gardenia y rosa. Base de vainilla, almizcle blanco, sándalo y ambroxán. Romántico, dulce y muy proyectante." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_046_ape2ha.jpg" alt="Fakhar Rose" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_046_ape2ha.jpg" alt="Fakhar Rose" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-fakhar-rose">Fakhar Rose</a></h3>
@@ -975,7 +983,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="13" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_047_znngst.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_048_raxura.jpg"]' data-brand="Lattafa" data-name="Najdia Intense" data-desc="Acuático afrutado masculino. Piña, manzana, menta y jengibre en la salida. Corazón acuático de lavanda y geranio. Base de haba tonka, sándalo, almizcle y pachulí. Fresco, marino y adictivo." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_049_urywx6.jpg" alt="Najdia Intense" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_049_urywx6.jpg" alt="Najdia Intense" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-najdia-intense">Najdia Intense</a></h3>
@@ -987,7 +995,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="14" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/v1776007611/1775769082602_cwms0w.png", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_050_o19xay.jpg"]' data-brand="Lattafa" data-name="Ejaazi" data-desc="Oriental amaderado unisex. Cítricos, naranja y lavanda en la salida. Corazón de pimienta, pachulí y lirio. Base intensa de ambroxán, cedro y vetiver. Proyección excepcional y muy duradero." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776007611/1775769082602_cwms0w.png" alt="Ejaazi" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776007611/1775769082602_cwms0w.png" alt="Ejaazi" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-ejaazi">Ejaazi</a></h3>
@@ -999,7 +1007,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="15" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_052_ixq6oq.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_053_v99tk1.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_054_xn0kkc.jpg"]' data-brand="Lattafa" data-name="Ajwad" data-desc="Amaderado floral unisex. Notas frutales en la salida. Corazón de rosa y jazmín. Base de vainilla, almizcle, ámbar y cedro. Potente, floral y envolvente." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_055_yztnzr.jpg" alt="Ajwad" loading="lazy"/><div class="img-count">3</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_055_yztnzr.jpg" alt="Ajwad" loading="lazy"/><div class="img-count">3</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-ajwad">Ajwad</a></h3>
@@ -1011,7 +1019,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="27" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776709597/1776709527826_p4olsh.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776709615/1776709178439_g6fmod.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776709615/1775622617826_mhole1.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776709616/Qimmah-for-Women-Lattafa-Perfumes-para-Mujeres-perfume-card_2_lkh4fx.jpg"]' data-brand="Lattafa" data-name="Qimmah" data-desc="Gourmand oriental femenino. Almendra cremosa y café en la salida. Corazón de nardos, jazmín y haba tonka. Base de vainilla, cacao y sándalo. Oscuro, seductor y adictivo." data-category="Lattafa">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776709597/1776709527826_p4olsh.jpg" alt="Qimmah" loading="lazy"/><span class="card-badge badge-nuevo">Nuevo</span><div class="img-count show">4</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776709597/1776709527826_p4olsh.jpg" alt="Qimmah" loading="lazy"/><span class="card-badge badge-nuevo">Nuevo</span><div class="img-count show">4</div></div>
       <div class="card-body">
         <p class="card-brand">Lattafa</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/lattafa-qimmah">Qimmah</a></h3>
@@ -1026,7 +1034,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ Armaf · Odyssey ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="16" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_056_d6voqx.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_057_beok1j.jpg"]' data-brand="Armaf · Odyssey" data-name="Mandarin Sky" data-desc="Cítrico especiado masculino. Mandarina brillante, jengibre picante y madera cálida. Fresco, moderno y seductor." data-category="Armaf">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_058_xhpgln.jpg" alt="Mandarin Sky" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_058_xhpgln.jpg" alt="Mandarin Sky" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Armaf · Odyssey</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/armaf-odyssey-mandarin-sky">Mandarin Sky</a></h3>
@@ -1038,7 +1046,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="17" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_059_dig2zg.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_060_p02mpl.jpg"]' data-brand="Armaf · Odyssey" data-name="Odyssey Limoni" data-desc="Acuático cítrico fresco. Limón italiano, menta helada y almizcle marino. Ligero y vivaz." data-category="Armaf">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_061_oqwc1m.jpg" alt="Odyssey Limoni" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_061_oqwc1m.jpg" alt="Odyssey Limoni" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Armaf · Odyssey</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/armaf-odyssey-odyssey-limoni">Odyssey Limoni</a></h3>
@@ -1050,7 +1058,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       </div>
     </div>
     <div class="product-card" data-id="25" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776656402/1776231774510_yazb2j.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776656402/1776231724436_jb1gwv.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776656590/Odyssey-Homme-White-Edition-Armaf-para-Hombres-perfume-card_rxqsre.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776656402/1776231901826_ajrvzy.jpg"]' data-brand="Armaf · Odyssey" data-name="Odyssey Homme White" data-desc="Oriental fougère masculino. Pimienta rosa, yuzu y toronja se abren hacia un corazón de hojas de violeta y notas marinas. Base de ámbar cálido, amberwood y madera de gaiac. Fresco, cálido y versátil." data-category="Armaf">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776656402/1776231774510_yazb2j.jpg" alt="Odyssey Homme White" loading="lazy"/><div class="img-count show">4</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776656402/1776231774510_yazb2j.jpg" alt="Odyssey Homme White" loading="lazy"/><div class="img-count show">4</div></div>
       <div class="card-body">
         <p class="card-brand">Armaf · Odyssey</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/armaf-odyssey-odyssey-homme-white">Odyssey Homme White</a></h3>
@@ -1065,7 +1073,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ Al Haramain ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="18" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_062_sco7dr.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_063_n0irks.jpg"]' data-brand="Al Haramain" data-name="Amber Oud Gold Edition" data-desc="Ámbar y oud de la más alta calidad. Terroso, cálido y profundamente sensual. La alternativa árabe al Xerjoff Erba Pura." data-category="Al Haramain">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_064_i8buim.jpg" alt="Amber Oud Gold Edition" loading="lazy"/><span class="card-badge badge-popular">Popular</span><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_064_i8buim.jpg" alt="Amber Oud Gold Edition" loading="lazy"/><span class="card-badge badge-popular">Popular</span><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Al Haramain</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/al-haramain-amber-oud-gold-edition">Amber Oud Gold Edition</a></h3>
@@ -1080,7 +1088,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ Maison Alhambra ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="19" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_065_rukmxx.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_066_uk4rdm.jpg"]' data-brand="Maison Alhambra" data-name="Avant" data-desc="Amaderado aromático masculino. Notas verdes, bergamota y cedro con base de almizcle. Sofisticado y contemporáneo." data-category="Maison Alhambra">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_067_wkzmin.jpg" alt="Avant" loading="lazy"/><div class="img-count">2</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_067_wkzmin.jpg" alt="Avant" loading="lazy"/><div class="img-count">2</div></div>
       <div class="card-body">
         <p class="card-brand">Maison Alhambra</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/maison-alhambra-avant">Avant</a></h3>
@@ -1095,7 +1103,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ Afnan ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="20" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/v1776009056/1775622313661_nro0qj.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_068_itogga.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_069_ifbikt.jpg"]' data-brand="Afnan" data-name="9am Dive" data-desc="Acuático marino fresco. Ozono, bergamota y madera marina. Fresco, dinámico y de excelente proyección." data-category="Afnan">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776009056/1775622313661_nro0qj.jpg" alt="9am Dive" loading="lazy"/><div class="img-count">3</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776009056/1775622313661_nro0qj.jpg" alt="9am Dive" loading="lazy"/><div class="img-count">3</div></div>
       <div class="card-body">
         <p class="card-brand">Afnan</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/afnan-9am-dive">9am Dive</a></h3>
@@ -1110,7 +1118,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ Bharara ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="21" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_071_vuvblp.jpg"]' data-brand="Bharara" data-name="King" data-desc="Oriental amaderado masculino de lujo. Ámbar, cuero ahumado y madera de oud. Poderoso y de larga proyección." data-category="Bharara">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_072_tukq46.jpg" alt="King" loading="lazy"/><div class="img-count">1</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_072_tukq46.jpg" alt="King" loading="lazy"/><div class="img-count">1</div></div>
       <div class="card-body">
         <p class="card-brand">Bharara</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/bharara-king">King</a></h3>
@@ -1125,7 +1133,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ French Avenue ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="22" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_073_wcghxn.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_074_ba2oxa.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,f_auto,q_auto/imagen_075_p8deyd.jpg"]' data-brand="French Avenue" data-name="Liquid Brun" data-desc="Oriental especiado unisex. Canela, vainilla y madera ahumada. Cálido, sensual y envolvente. Un otoño en frasco." data-category="French Avenue">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/imagen_076_v1ybcx.jpg" alt="Liquid Brun" loading="lazy"/><div class="img-count">3</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/imagen_076_v1ybcx.jpg" alt="Liquid Brun" loading="lazy"/><div class="img-count">3</div></div>
       <div class="card-body">
         <p class="card-brand">French Avenue</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/french-avenue-liquid-brun">Liquid Brun</a></h3>
@@ -1170,7 +1178,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <div class="bdline"></div><span class="bdlabel">✦ Rasasi ✦</span><div class="bdline r"></div>
     </div>
     <div class="product-card" data-id="26" data-imgs='["https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776657266/1776232069392_j7uf8r.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776657266/1776232112292_pbsazl.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776657286/Hawas-for-Him-Rasasi-para-Hombres-perfume-card_bmejuv.jpg", "https://res.cloudinary.com/dwnqasp3x/image/upload/q_auto/f_auto/v1776657247/1776232156745_af42vo.jpg"]' data-brand="Rasasi" data-name="Hawas for Him" data-desc="Aromático acuático masculino. Manzana, bergamota, limón y canela en la salida. Corazón acuático de ciruela, cardamomo y azahar. Base de ámbar gris, almizcle, pachulí y madera. Fresco, vibrante y de excelente proyección." data-category="Rasasi">
-      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_700,c_limit,f_auto,q_auto/v1776657266/1776232069392_j7uf8r.jpg" alt="Hawas for Him" loading="lazy"/><div class="img-count show">4</div></div>
+      <div class="card-image"><img src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_520,c_limit,f_auto,q_auto/v1776657266/1776232069392_j7uf8r.jpg" alt="Hawas for Him" loading="lazy"/><div class="img-count show">4</div></div>
       <div class="card-body">
         <p class="card-brand">Rasasi</p>
         <h3 class="card-name"><a class="ficha-a" href="/p/rasasi-hawas-for-him">Hawas for Him</a></h3>
@@ -1299,6 +1307,9 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
       <details class="faq-item"><summary>¿Cómo sé qué aroma me conviene?</summary><div class="faq-resp">Haz el <a href="https://herramientas.althamirgt.com/test-de-perfumes/?utm_source=tienda&amp;utm_medium=referral&amp;utm_term=faq&amp;utm_campaign=herramientas&amp;utm_content=faq-test">test gratis de 3 preguntas</a>, que te recomienda una familia de aromas según la ocasión, el clima y tu gusto, o escríbenos y te recomendamos.</div></details>
       <details class="faq-item"><summary>¿Cómo debo guardar mi decant?</summary><div class="faq-resp">Lejos del calor y de la luz, con el atomizador bien cerrado. Evita dejarlo en el carro o en el baño. Hay más consejos en nuestra <a href="https://herramientas.althamirgt.com/guias/como-guardar-perfumes-y-decants/?utm_source=tienda&amp;utm_medium=referral&amp;utm_term=faq&amp;utm_campaign=herramientas&amp;utm_content=faq-guardar">guía para guardar perfumes y decants</a>.</div></details>
       <details class="faq-item"><summary>¿Hacen ventas al mayoreo o regalos corporativos?</summary><div class="faq-resp">Escríbenos por WhatsApp con la cantidad de unidades y la fecha en que lo necesitas, y un asesor te prepara una propuesta.</div></details>
+      <details class="faq-item"><summary>¿Venden lociones árabes?</summary><div class="faq-resp">Sí. En Guatemala muchas personas le dicen «loción» al perfume: vendemos perfumes árabes originales en decants de 5 y 10 ml, para probarlos, y en botellas completas por WhatsApp. Míralos <a href="/perfumes-arabes/mujer">para mujer</a>, <a href="/perfumes-arabes/hombre">para hombre</a> o <a href="/perfumes-arabes/unisex">unisex</a>.</div></details>
+      <details class="faq-item"><summary>¿Dónde comprar perfumes árabes originales en Guatemala?</summary><div class="faq-resp">En Althamir GT: una tienda en línea con envíos a todo el país. Trabajamos con proveedores que verificamos y damos garantía de originalidad: si algún producto no fuera original, lo cambiamos por el mismo producto original dentro de los 15 días de recibido. Puedes pedir desde la tienda o por WhatsApp.</div></details>
+      <details class="faq-item"><summary>¿Cuál es la diferencia entre un perfume y una loción?</summary><div class="faq-resp">En Guatemala se usan casi como sinónimos. Lo que sí cambia es la concentración de esencia: un Eau de Parfum (EDP) tiene más aceite aromático y suele durar más que un Eau de Toilette (EDT), que es más ligero.</div></details>
     </div>
   </div>
 </section>
@@ -1306,7 +1317,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
 <footer>
 <div class="footer-inner">
   <div class="footer-col">
-    <img class="footer-sello" src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_600,f_auto,q_auto/imagen_082_xwvjul.png" alt="Althamir Sello"/>
+    <img class="footer-sello" src="https://res.cloudinary.com/dwnqasp3x/image/upload/w_210,f_auto,q_auto/imagen_082_xwvjul.png" alt="Althamir Sello" loading="lazy" decoding="async"/>
   <div class="social-bar">
     <a href="#" class="social-link"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg><span>Instagram</span></a>
     <a href="https://wa.me/50252547623" class="social-link" target="_blank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span>WhatsApp</span></a>
@@ -1653,11 +1664,13 @@ function updateCartUI() {
   if (cart.length === 0) {
     if (emptyEl) emptyEl.style.display = 'block';
     if (footerEl) footerEl.style.display = 'none';
+    const upsellVacio = document.getElementById('cartUpsell'); if (upsellVacio) upsellVacio.hidden = true;
     return;
   }
 
   if (emptyEl) emptyEl.style.display = 'none';
   if (footerEl) footerEl.style.display = 'block';
+  try { actualizarUpsellCarrito(); } catch (e) { console.warn('[Upsell]', e); }
 
   cart.forEach(item => {
     if (!itemsEl) return;
@@ -1898,7 +1911,7 @@ function configurarCarruselTarjeta(card) {
     card.addEventListener('mouseenter', () => { img.style.transform = 'scale(1.04)'; img.style.filter = 'brightness(1)'; });
     card.addEventListener('mouseleave', () => { img.style.transform = 'scale(1)'; img.style.filter = 'brightness(0.88)'; });
   }
-  if (img && imgs.length > 0 && !img.src) img.src = cldThumb(imgs[0], 700);
+  if (img && imgs.length > 0 && !img.src) img.src = cldThumb(imgs[0], 520);
 
   // Badge contador de fotos
   const badge = imgDiv.querySelector('.img-count');
@@ -1915,11 +1928,11 @@ function configurarCarruselTarjeta(card) {
   // principal, que no es la primera del array data-imgs. Si es el caso,
   // arrancamos el carrusel desde ahí (indice -1) para no pegar un salto raro
   // apenas se toca la flecha.
-  let indice = imgs.map(u => cldThumb(u, 700)).indexOf(img.src);
+  let indice = imgs.map(u => cldThumb(u, 520)).indexOf(img.src);
   const dots = [];
   const irA = (i) => {
     indice = (i + imgs.length) % imgs.length;
-    img.src = cldThumb(imgs[indice], 700);
+    img.src = cldThumb(imgs[indice], 520);
     dots.forEach((d, di) => d.classList.toggle('active', di === indice));
   };
 
@@ -2041,6 +2054,15 @@ function renderModalCompra(card) {
     av.style.cssText = 'font-size:12px;color:rgba(240,230,200,0.7);border:1px solid rgba(240,230,200,0.3);border-radius:6px;padding:8px 10px;text-align:center;line-height:1.4';
     av.textContent = 'Bajo pedido — no está en inventario inmediato. Consulta el tiempo de entrega antes de ordenar.';
     box.appendChild(av);
+    const avisame = document.createElement('a');
+    avisame.className = 'reg-btn';
+    avisame.style.cssText = 'display:block;text-align:center;margin-top:10px;';
+    avisame.target = '_blank';
+    avisame.rel = 'noopener noreferrer';
+    avisame.textContent = 'Avísame cuando esté disponible';
+    avisame.href = 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('Hola Althamir 👋 Avísenme cuando esté disponible el decant de *' + (card.dataset.name || '') + '* (' + (card.dataset.brand || '') + '). Gracias.');
+    avisame.addEventListener('click', () => { try { if (window.altTrack) window.altTrack('waitlist_click', { perfume: card.dataset.name || '' }); } catch (_) {} });
+    box.appendChild(avisame);
   } else {
     return;
   }
@@ -2368,11 +2390,17 @@ window.addEventListener('scroll', () => {
 
 // ─── Search ───
 const searchInput = document.getElementById('searchInput');
+// Buscador: sin acentos ("citrico" encuentra "cítrico"), varias palabras a la vez ("vainilla mujer") y palabras de uso común
+const quitarAcentos = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+const BUSQUEDA_GENERICAS = ['locion', 'lociones', 'perfume', 'perfumes', 'fragancia', 'fragancias', 'decant', 'decants', 'arabe', 'arabes'];   // escribir solo esto muestra todo
+const BUSQUEDA_IGNORAR = ['para', 'de', 'del', 'la', 'las', 'los', 'un', 'una', 'con', 'y', 'en'];
+const BUSQUEDA_SINONIMOS = { mujer: 'femenin', mujeres: 'femenin', dama: 'femenin', damas: 'femenin', ella: 'femenin', hombre: 'masculin', hombres: 'masculin', caballero: 'masculin', caballeros: 'masculin' };
 if (searchInput) {
   searchInput.addEventListener('input', () => {
     clearTimeout(window.__altBuscar);
     window.__altBuscar = setTimeout(() => { const t = searchInput.value.trim(); if (t.length >= 3) altTrack('search', { search_term: t }); }, 900);
-    const q = searchInput.value.toLowerCase().trim();
+    const tokens = quitarAcentos(searchInput.value).split(' ').map(t => BUSQUEDA_SINONIMOS[t] || t).filter(t => t && !BUSQUEDA_GENERICAS.includes(t) && !BUSQUEDA_IGNORAR.includes(t));
+    const q = tokens.join(' ');
     const allCards = document.querySelectorAll('.product-card');
     const dividers = document.querySelectorAll('.brand-divider');
     const noRes = document.getElementById('noResults');
@@ -2383,10 +2411,11 @@ if (searchInput) {
     document.querySelectorAll('.brand-section').forEach(s => s.style.display = '');
 
     allCards.forEach(card => {
-      const name = (card.dataset.name || '').toLowerCase();
-      const brand = (card.dataset.brand || '').toLowerCase();
-      const desc = (card.dataset.desc || '').toLowerCase();
-      const match = !q || name.includes(q) || brand.includes(q) || desc.includes(q);
+      const name = quitarAcentos(card.dataset.name);
+      const brand = quitarAcentos(card.dataset.brand);
+      const desc = quitarAcentos(card.dataset.desc);
+      const textoCard = name + ' ' + brand + ' ' + desc;
+      const match = !q || tokens.every(t => textoCard.includes(t));
       card.classList.toggle('hidden', !match);
       if (match) visible++;
     });
@@ -2703,6 +2732,67 @@ function mostrarPendiente(intentos) {
   if (fab) fab.addEventListener('click', ocultarPendiente);
   if (pendienteInicial) setTimeout(() => mostrarPendiente(0), 3000);
 })();
+
+// ═══ AVISO DE COMBOS EN EL CARRITO ═══
+// Si la persona ya tiene decants sueltos que entrarían en un combo vigente y le saldría más barato, se lo avisamos.
+// "Aplicar combo" abre el selector con esos decants ya elegidos; al confirmar, los sueltos usados salen del carrito.
+function actualizarUpsellCarrito() {
+  const box = document.getElementById('cartUpsell');
+  if (!box) return;
+  box.hidden = true;
+  box.textContent = '';
+  if (!window.altAbrirCombo || !window.altElegibleOferta) return;
+  const vivas = (window.altOfertasVivas || []).filter(o => o.tipo === 'combo' && o.cantidad > 0 && o.precioNum > 0 && o.tamano);
+  let mejor = null;
+  vivas.forEach(o => {
+    const tam = parseFloat(String(o.tamano));
+    const sueltos = [];
+    cart.forEach(i => {
+      if (i.oferta || parseFloat(String(i.size)) !== tam) return;
+      if (!window.altElegibleOferta(o, i.name)) return;
+      for (let k = 0; k < i.qty; k++) sueltos.push({ nombre: i.name, precio: i.price });
+    });
+    if (!sueltos.length) return;
+    const usados = sueltos.slice(0, o.cantidad);
+    const suma = usados.reduce((s, x) => s + x.precio, 0);
+    const normal = suma + (suma / usados.length) * (o.cantidad - usados.length);
+    const ahorro = Math.round(normal - o.precioNum);
+    if (ahorro <= 0) return;
+    if (!mejor || ahorro > mejor.ahorro) mejor = { o, usados, ahorro, faltan: o.cantidad - usados.length };
+  });
+  if (!mejor) return;
+  const { o, usados, ahorro, faltan } = mejor;
+  const incl = new RegExp('q\\s?' + o.precioNum + '(?![0-9])', 'i').test(o.titulo);   // si el título ya dice el precio, no lo repetimos
+  const T = '«' + escH(o.titulo) + '»', P = '<b>Q' + o.precioNum + '</b>', X = escH(o.tamano);
+  const t = faltan === 0
+    ? (incl ? 'Con tus ' + o.cantidad + ' decants de ' + X + ' puedes armar el combo ' + T + ': ahorras Q' + ahorro + '.'
+            : 'Con tus ' + o.cantidad + ' decants de ' + X + ', el combo ' + T + ' te sale en ' + P + ': ahorras Q' + ahorro + '.')
+    : (incl ? 'Agrega ' + faltan + ' decant' + (faltan > 1 ? 's' : '') + ' más de ' + X + ' y completa el combo ' + T + ': ahorras ~Q' + ahorro + '.'
+            : 'Agrega ' + faltan + ' decant' + (faltan > 1 ? 's' : '') + ' más de ' + X + ' y llévate el combo ' + T + ' por ' + P + ' (ahorras ~Q' + ahorro + ').');
+  box.innerHTML = '💡 ' + t;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = faltan === 0 ? 'Aplicar combo' : 'Armar mi combo';
+  b.addEventListener('click', () => {
+    try { if (window.altTrack) window.altTrack('combo_upsell_click', { oferta: o.titulo }); } catch (_) {}
+    closeCart();
+    window.altAbrirCombo(o, usados.map(x => x.nombre));
+  });
+  box.appendChild(b);
+  box.hidden = false;
+}
+// Al confirmar un combo armado desde el aviso del carrito, quita los decants sueltos que quedaron dentro del combo
+window.altQuitarSueltos = function (picks, tamano) {
+  const tam = parseFloat(String(tamano));
+  (picks || []).forEach(n => {
+    const idx = cart.findIndex(i => !i.oferta && parseFloat(String(i.size)) === tam && normalizarNombre(i.name) === normalizarNombre(n));
+    if (idx < 0) return;
+    cart[idx].qty -= 1;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  });
+  saveCart();
+  updateCartUI();
+};
 
 // ═══ GUÍA DE REGALOS ═══
 // Temporada: la sección se oculta sola después de REGALOS_HASTA (hora de Guatemala). Déjala vacía ('') para mostrarla siempre.
@@ -3161,7 +3251,7 @@ function crearTarjetaDesdeSheet(p, nuevoId) {
   wrapper.dataset.category = categoriaCanonica(p.marca);
 
   const mensajeWA = encodeURIComponent(`Hola Althamir 👋, me interesa conocer el precio de botella completa de *${p.nombre}*. ¿Podrías ayudarme?`);
-  const imgSrc = cldThumb(imagenes[0] || '', 700);
+  const imgSrc = cldThumb(imagenes[0] || '', 520);
   const totalFotos = imagenes.length;
 
   wrapper.innerHTML = `
@@ -3504,11 +3594,11 @@ function aplicarImagenesSheet() {
     const img = card.querySelector('.card-image img');
     const placeholder = card.querySelector('.card-image .card-img-placeholder');
     if (img) {
-      img.src = cldThumb(infoSheet.imagen, 700);
+      img.src = cldThumb(infoSheet.imagen, 520);
     } else if (placeholder) {
       // Producto que no tenía foto en el HTML (mostraba el rombo ◈) — ahora sí tiene una
       const nuevaImg = document.createElement('img');
-      nuevaImg.src = cldThumb(infoSheet.imagen, 700);
+      nuevaImg.src = cldThumb(infoSheet.imagen, 520);
       nuevaImg.alt = name;
       nuevaImg.loading = 'lazy';
       placeholder.replaceWith(nuevaImg);
@@ -3865,6 +3955,7 @@ async function noorSend() {
 
     <div class="cart-footer" id="cartFooter" style="display:none">
       <p class="aviso-navidad" data-navidad hidden></p>
+      <div class="cart-upsell" id="cartUpsell" hidden></div>
       <div class="cart-total">
         <div style="display:flex;flex-direction:column;gap:2px">
           <span class="cart-total-label">Total a pagar</span>
@@ -4991,11 +5082,29 @@ if ('serviceWorker' in navigator) {
     $('comboAgregar').addEventListener('click', function () {
       var o = P.o; if (!o || P.picks.length !== o.cantidad || !window.altAgregarOferta) return;
       window.altAgregarOferta({ id: o.id, titulo: o.titulo, picks: P.picks.slice(), tamano: o.tamano, cantidad: o.cantidad, precio: o.precioNum, relampago: o.relampago });
+      if (P.upsell && window.altQuitarSueltos) window.altQuitarSueltos(P.picks, o.tamano);
       cerrarPicker();
     });
   }
 
-  // ── Texto para Noor web (mismas reglas que el bot de WhatsApp: lib/ofertas.js → textoParaNoor) ──
+  // Para el aviso del carrito: saber si un perfume entra en una oferta y abrir el selector con decants ya elegidos
+  window.altElegibleOferta = function (o, nombre) {
+    var p = (window.altProductos || []).filter(function (q) { return norm(q.nombre) === norm(nombre); })[0];
+    return !!p && !!p.disponible && precioDe(p, o.tamano) > 0 && elegibleOferta(o, p, precioDe(p, o.tamano));
+  };
+  window.altAbrirCombo = function (o, preseleccion) {
+    abrirPicker(o);
+    if (!P || P.o !== o || ov.hidden) return;   // no se abrió (por ejemplo, no hay perfumes disponibles)
+    (preseleccion || []).forEach(function (n) {
+      var p = P.prods.filter(function (q) { return norm(q.nombre) === norm(n); })[0];
+      if (p && P.picks.length < o.cantidad) P.picks.push(p.nombre);
+    });
+    P.upsell = (preseleccion || []).length > 0;
+    pintarPicker();
+  };
+
+  
+// ── Texto para Noor web (mismas reglas que el bot de WhatsApp: lib/ofertas.js → textoParaNoor) ──
   function q$(n) { return 'Q' + (Math.round(n * 100) % 100 === 0 ? Math.round(n) : n.toFixed(2)); }
   function legible(ms) {
     var g = new Date(ms - 6 * 3600000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };

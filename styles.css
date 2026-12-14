@@ -1,7 +1,7 @@
 :root{
   --gold:#c9a84c;--gold-light:#e8c97a;--gold-dim:rgba(201,168,76,0.15);
   --gold-border:rgba(201,168,76,0.25);--bg:#060d08;--bg2:#0a1410;--bg3:#0f1a14;
-  --text:#f0e6c8;--text-muted:rgba(240,230,200,0.45);--text-dim:rgba(240,230,200,0.65);
+  --text:#f0e6c8;--text-muted:rgba(240,230,200,0.55);--text-dim:rgba(240,230,200,0.65);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
