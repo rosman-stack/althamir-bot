@@ -448,7 +448,7 @@ async function llamarGroq(historial) {
         max_tokens: maxTokens,
         temperature: 0.7
       },
-      { headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } }
+      { headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' }, timeout: 25000 }
     );
     ultimoOkGroq = Date.now();
     const eleccion = res.data.choices?.[0];
@@ -460,6 +460,16 @@ async function llamarGroq(historial) {
     try {
       return await intentar(maxTokens);
     } catch (e) {
+      // Groq tarda más de 25 s o responde con un error de su lado (5xx): un reintento y, si sigue igual, derivamos a un asesor
+      const sinRespuesta = e.code === 'ECONNABORTED' || e.code === 'ETIMEDOUT' || /timeout/i.test(e.message || '');
+      if (sinRespuesta || (e.response && e.response.status >= 500)) {
+        if (puedeReintentar) {
+          console.warn(`[Groq] ${sinRespuesta ? 'Sin respuesta en 25 s' : 'Error ' + e.response.status}: reintento una vez`);
+          return pedir(maxTokens, false);
+        }
+        console.warn('[Groq] Sigue sin responder: derivo a un asesor');
+        return { texto: '', motivo: 'sin_respuesta' };
+      }
       if (!e.response || e.response.status !== 429) throw e;
       const h = parseFloat(e.response.headers && e.response.headers['retry-after']);
       const m = /try again in ([0-9.]+)\s*(ms|s)/i.exec(JSON.stringify(e.response.data || ''));
@@ -477,7 +487,7 @@ async function llamarGroq(historial) {
   // a veces se agota el límite y la respuesta llega VACÍA (y WhatsApp rechaza un texto vacío).
   // Reintentamos una vez con más margen; si sigue vacía, devolvemos '' y el webhook deriva a un asesor.
   let r = await pedir(450);
-  if (!r.texto && r.motivo !== 'rate_limit') {
+  if (!r.texto && r.motivo !== 'rate_limit' && r.motivo !== 'sin_respuesta') {
     console.warn(`[Groq] Respuesta vacía (finish_reason: ${r.motivo}) — reintentando con más margen`);
     r = await pedir(1000);
     if (!r.texto) console.warn(`[Groq] Respuesta vacía otra vez (finish_reason: ${r.motivo})`);
@@ -635,6 +645,84 @@ app.get('/reload-inventario', requireAdminToken, async (req, res) => {
   }
 });
 
+// ─── Fotos y archivos tuyos (Telegram) → cliente (WhatsApp) ───
+// Si respondes (Reply) a un aviso de un cliente con una foto, un video o un documento, el bot se lo manda por WhatsApp.
+const MAX_FOTO_WHATSAPP = 5 * 1024 * 1024;       // WhatsApp acepta imágenes de hasta 5 MB (las más pesadas viajan como documento)
+const MAX_DESCARGA_TELEGRAM = 20 * 1024 * 1024;  // lo máximo que un bot de Telegram puede descargar
+
+function telefonoDeRespuesta(mensaje) {
+  const reply = mensaje.reply_to_message;
+  if (!reply) return null;
+  let telefono = telegramMsgToPhone[reply.message_id];
+  if (!telefono) {
+    const m = String(reply.text || reply.caption || '').match(/\+(\d{8,15})/);
+    telefono = m ? m[1] : null;
+  }
+  return telefono;
+}
+
+async function reenviarArchivoAWhatsApp(mensaje, telefono) {
+  const leyenda = String(mensaje.caption || '').trim().slice(0, 1000);
+  let fileId, mime, nombre, tipo;
+  if (mensaje.photo && mensaje.photo.length) {
+    fileId = mensaje.photo[mensaje.photo.length - 1].file_id;   // la versión más grande de la foto
+    mime = 'image/jpeg'; nombre = `foto-${Date.now()}.jpg`; tipo = 'image';
+  } else if (mensaje.video) {
+    fileId = mensaje.video.file_id;
+    mime = String(mensaje.video.mime_type || 'video/mp4').toLowerCase();
+    nombre = mensaje.video.file_name || `video-${Date.now()}.mp4`;
+    tipo = /^video\/(mp4|3gpp)$/.test(mime) ? 'video' : 'document';
+  } else if (mensaje.document) {
+    fileId = mensaje.document.file_id;
+    mime = String(mensaje.document.mime_type || 'application/octet-stream').toLowerCase();
+    nombre = mensaje.document.file_name || `documento-${Date.now()}`;
+    tipo = /^image\/(jpeg|png)$/.test(mime) ? 'image' : 'document';
+  } else {
+    return false;
+  }
+  const tg = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
+  const info = await axios.get(`${tg}/getFile`, { params: { file_id: fileId }, timeout: 15000 });
+  const ruta = info.data && info.data.result && info.data.result.file_path;
+  if (!ruta) throw new Error('Telegram no entregó el archivo');
+  const bin = await axios.get(`https://api.telegram.org/file/bot${TELEGRAM_BOT_TOKEN}/${ruta}`, { responseType: 'arraybuffer', maxContentLength: MAX_DESCARGA_TELEGRAM, timeout: 30000 });
+  const buffer = Buffer.from(bin.data);
+  if (tipo === 'image' && buffer.length > MAX_FOTO_WHATSAPP) tipo = 'document';
+  const { body, tipo: contentType } = armarMultipart({ messaging_product: 'whatsapp', type: mime }, { campo: 'file', nombre, mime, buffer });
+  const auth = { Authorization: `Bearer ${WHATSAPP_TOKEN}` };
+  const sub = await axios.post(`https://graph.facebook.com/v25.0/${PHONE_NUMBER_ID}/media`, body,
+    { headers: { ...auth, 'Content-Type': contentType }, maxBodyLength: MAX_DESCARGA_TELEGRAM + 1024 * 1024, timeout: 45000 });
+  const mediaId = sub.data && sub.data.id;
+  if (!mediaId) throw new Error('WhatsApp no aceptó el archivo');
+  const carga = { id: mediaId };
+  if (leyenda) carga.caption = leyenda;
+  if (tipo === 'document') carga.filename = nombre;
+  await axios.post(`https://graph.facebook.com/v25.0/${PHONE_NUMBER_ID}/messages`,
+    { messaging_product: 'whatsapp', to: telefono, type: tipo, [tipo]: carga },
+    { headers: { ...auth, 'Content-Type': 'application/json' }, timeout: 20000 });
+  return true;
+}
+
+async function responderConArchivo(mensaje) {
+  const telefono = telefonoDeRespuesta(mensaje);
+  if (!telefono) {
+    await telegramEnviarAdmin('⚠️ Para enviarle la foto o el archivo al cliente, usa "Responder" sobre el aviso de ese cliente (el que dice "Cliente: +502...").', null);
+    return;
+  }
+  try {
+    await reenviarArchivoAWhatsApp(mensaje, telefono);
+    tocarEspera(telefono);
+    console.log(`[Telegram→WhatsApp] Archivo del asesor reenviado a ${telefono}`);
+    await telegramEnviarAdmin(`✅ Archivo enviado a +${telefono}.`, null);
+  } catch (e) {
+    const err = (e.response && e.response.data && e.response.data.error) || {};
+    console.error('[Telegram→WhatsApp] No se pudo reenviar el archivo:', err.message || e.message);
+    const causa = err.code === 131047
+      ? 'pasaron más de 24 horas desde su último mensaje, y WhatsApp solo permite enviarle archivos si te escribió hace menos de 24 horas'
+      : String(err.message || e.message).replace(/[_*\[\]`]/g, ' ');
+    await telegramEnviarAdmin(`⚠️ No pude enviarle el archivo a +${telefono}: ${causa}.`, null);
+  }
+}
+
 // ─── Puente Telegram → WhatsApp ──────────────────────────────────────────────
 // Cuando respondes ("Reply") a un mensaje de aviso en Telegram, este webhook
 // recibe la actualización, identifica al cliente original por el message_id
@@ -654,7 +742,8 @@ app.post('/telegram-webhook', async (req, res) => {
     }
 
     const mensaje = req.body.message;
-    if (!mensaje || !mensaje.text) return;
+    const tieneArchivo = !!(mensaje && (mensaje.photo || mensaje.document || mensaje.video));
+    if (!mensaje || (!mensaje.text && !tieneArchivo)) return;
 
     // Solo aceptamos mensajes que vengan de TU chat de Telegram
     if (TELEGRAM_CHAT_ID && String(mensaje.chat?.id) !== String(TELEGRAM_CHAT_ID)) {
@@ -664,6 +753,7 @@ app.post('/telegram-webhook', async (req, res) => {
 
     await estadoCargado; // si el bot acaba de iniciar, primero se recupera quién esperaba asesor
 
+    if (!mensaje.text) { await responderConArchivo(mensaje); return; }   // foto, video o documento tuyo: va al cliente
     const comando = mensaje.text.trim();
     const mLiberar = comando.match(/^\/liberar(?:@\w+)?(?:\s+\+?(\d{8,15}))?\s*$/i);
 
@@ -842,6 +932,7 @@ app.get('/', (req, res) => res.send('Noor - Bot de WhatsApp Althamir funcionando
 let ultimaAlertaSalud = 0;
 const ALERTA_COOLDOWN_MS = 45 * 60 * 1000; // no repetir la misma alerta antes de 45 min
 
+let fallosSeguidosSalud = 0;   // comprobaciones seguidas con problemas: un fallo suelto (error pasajero de Google o Groq) no cuenta como caída
 let saludCache = null; // { t, status, body } — evita que llamar /health en bucle gaste cuota de Groq y de Sheets
 app.get('/health', async (req, res) => {
   if (saludCache && Date.now() - saludCache.t < 60 * 1000) return res.status(saludCache.status).json(saludCache.body);
@@ -892,18 +983,21 @@ app.get('/health', async (req, res) => {
   }
 
   const ok = problemas.length === 0;
+  if (!ok) console.warn('[salud] Problemas detectados:', problemas.join(' | '));
+  fallosSeguidosSalud = ok ? 0 : fallosSeguidosSalud + 1;
+  const reportarCaida = !ok && fallosSeguidosSalud >= 2;
 
   if (!ok) {
     const ahora = Date.now();
-    if (ahora - ultimaAlertaSalud > ALERTA_COOLDOWN_MS) {
+    if (reportarCaida && ahora - ultimaAlertaSalud > ALERTA_COOLDOWN_MS) {
       ultimaAlertaSalud = ahora;
       await telegramEnviarAdmin(`🚨 *Monitor de salud detectó un problema*\n\n${problemas.map(p => '• ' + p).join('\n')}`, null);
     }
   }
 
-  const cuerpoSalud = { ok, problemas, timestamp: new Date().toISOString() };
-  saludCache = { t: Date.now(), status: ok ? 200 : 503, body: cuerpoSalud };
-  res.status(ok ? 200 : 503).json(cuerpoSalud);
+  const cuerpoSalud = { ok, problemas, ...(ok ? {} : { fallosSeguidos: fallosSeguidosSalud }), timestamp: new Date().toISOString() };
+  saludCache = { t: Date.now(), status: reportarCaida ? 503 : 200, body: cuerpoSalud };
+  res.status(reportarCaida ? 503 : 200).json(cuerpoSalud);
 });
 
 const PORT = process.env.PORT || 3000;
