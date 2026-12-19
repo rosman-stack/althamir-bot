@@ -371,4 +371,83 @@ function registrarAviso(clave, tipo) {
   });
 }
 
-module.exports = { listarPedidos, cargarAvisos, yaAvisado, registrarAviso, crearPedido, actualizarEstadoPedido, buscarPorTelefono, filtrarPedidosPorTelefonoYOrden, buscarPendienteParaConfirmar, generarOrderId, verificarConexion, cargarEsperasAsesor, guardarEsperaAsesor };
+// ─── Historial de mensajes ───────────────────────────────────────────────────
+// Pestaña "Mensajes" del mismo archivo (el bot la crea sola): fecha_gt | telefono | quien | mensaje.
+// quien = Cliente / Noor / Asesor. Se escribe por lotes (una sola llamada a Google cada pocos segundos)
+// para no gastar la cuota de Sheets, y si Google falla el lote se reintenta después.
+const HOJA_MENSAJES = 'Mensajes';
+const MAX_MENSAJES_PENDIENTES = 500;
+const VACIAR_MENSAJES_CADA_MS = 20 * 1000;
+let _pestanaMensajes = null;
+let _bufferMensajes = [];
+let _vaciandoMensajes = false;
+let _timerMensajes = null;
+
+async function _asegurarPestanaMensajes(sheets) {
+  if (_pestanaMensajes) return _pestanaMensajes;
+  _pestanaMensajes = (async () => {
+    const meta = await sheets.spreadsheets.get({ spreadsheetId: PEDIDOS_SHEET_ID, fields: 'sheets.properties.title' });
+    const existe = (meta.data.sheets || []).some(s => s.properties && s.properties.title === HOJA_MENSAJES);
+    if (!existe) {
+      await sheets.spreadsheets.batchUpdate({
+        spreadsheetId: PEDIDOS_SHEET_ID,
+        requestBody: { requests: [{ addSheet: { properties: { title: HOJA_MENSAJES } } }] }
+      });
+      console.log(`[Mensajes] Pestaña "${HOJA_MENSAJES}" creada en el Sheet de pedidos`);
+    }
+    const enc = await sheets.spreadsheets.values.get({ spreadsheetId: PEDIDOS_SHEET_ID, range: `'${HOJA_MENSAJES}'!A1:D1` });
+    if (!(enc.data.values && enc.data.values[0] && enc.data.values[0][0])) {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: PEDIDOS_SHEET_ID, range: `'${HOJA_MENSAJES}'!A1:D1`, valueInputOption: 'RAW',
+        requestBody: { values: [['fecha_gt', 'telefono', 'quien', 'mensaje']] }
+      });
+    }
+    return true;
+  })().catch(e => { _pestanaMensajes = null; throw e; });
+  return _pestanaMensajes;
+}
+
+function _programarVaciado(ms) {
+  if (_timerMensajes) return;
+  _timerMensajes = setTimeout(() => { _timerMensajes = null; vaciarMensajes(); }, ms);
+  _timerMensajes.unref();
+}
+
+// Anota un mensaje (síncrono, nunca lanza error ni hace esperar al bot).
+function registrarMensaje(telefono, quien, texto) {
+  try {
+    const tel = String(telefono || '').replace(/\D/g, '');
+    const t = String(texto === undefined || texto === null ? '' : texto);
+    if (!tel || !t.trim()) return;
+    const fechaGT = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' '); // Guatemala = UTC-6
+    if (_bufferMensajes.length >= MAX_MENSAJES_PENDIENTES) _bufferMensajes.shift(); // si Google lleva rato caído, se descarta lo más viejo
+    _bufferMensajes.push([fechaGT, tel, celda(quien, 20), celda(t, 2000)]);
+    if (_bufferMensajes.length >= 20) vaciarMensajes(); else _programarVaciado(VACIAR_MENSAJES_CADA_MS);
+  } catch (e) {
+    console.error('[Mensajes] No se pudo anotar el mensaje:', e.message);
+  }
+}
+
+async function vaciarMensajes() {
+  if (_timerMensajes) { clearTimeout(_timerMensajes); _timerMensajes = null; }
+  if (_vaciandoMensajes || !_bufferMensajes.length) return;
+  _vaciandoMensajes = true;
+  const lote = _bufferMensajes.splice(0, _bufferMensajes.length);
+  try {
+    const sheets = await getSheetsWriteClient();
+    await _asegurarPestanaMensajes(sheets);
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: PEDIDOS_SHEET_ID, range: `'${HOJA_MENSAJES}'!A:D`, valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+      requestBody: { values: lote }
+    });
+  } catch (e) {
+    console.error('[Mensajes] No se pudo guardar el historial (se reintenta en 1 min):', e.message);
+    _bufferMensajes = lote.concat(_bufferMensajes).slice(-MAX_MENSAJES_PENDIENTES);
+    _programarVaciado(60 * 1000);
+  } finally {
+    _vaciandoMensajes = false;
+    if (_bufferMensajes.length) _programarVaciado(VACIAR_MENSAJES_CADA_MS);
+  }
+}
+
+module.exports = { PEDIDOS_SHEET_ID, getSheetsWriteClient, listarPedidos, cargarAvisos, yaAvisado, registrarAviso, crearPedido, actualizarEstadoPedido, buscarPorTelefono, filtrarPedidosPorTelefonoYOrden, buscarPendienteParaConfirmar, generarOrderId, verificarConexion, cargarEsperasAsesor, guardarEsperaAsesor, registrarMensaje, vaciarMensajes};

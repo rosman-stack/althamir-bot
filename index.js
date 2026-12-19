@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
-const { leerInventario, formatearCatalogo, textoOfertasParaNoor } = require('./sheets');
+const { leerInventario, formatearCatalogo, textoOfertasParaNoor, leerOfertas } = require('./sheets');
 const Botellas = require('./botellas'); // precio de botella completa desde el Sheet
 const Origenes = require('./origenes'); // de dónde vienen los pedidos (resumen de las 9 am)
 
@@ -22,6 +22,7 @@ const INTERNAL_API_SECRET = process.env.INTERNAL_API_SECRET; // compartido con l
 const META_APP_SECRET = process.env.META_APP_SECRET; // "Clave secreta de la app" en developers.facebook.com → Configuración → Básica
 const crypto = require('crypto');
 const pedidos = require('./pedidos');
+const OfertasLista = require('./ofertas-lista'); // lista de suscriptores de ofertas por WhatsApp
 
 // ─── Seguridad: firma de Meta, llamadas internas y límite de peticiones ──────
 function compararSeguro(a, b) {
@@ -304,11 +305,13 @@ function yaProcesado(id) {
   return false;
 }
 
-async function enviarMensaje(telefono, mensaje) {
+// Devuelve { ok, causa }: 'causa' explica en español por qué no se entregó (para avisarte en Telegram).
+// 'quien' solo sirve para el historial del Sheet (Noor o Asesor).
+async function enviarMensajeDetallado(telefono, mensaje, quien = 'Noor') {
   const texto = typeof mensaje === 'string' ? mensaje.trim() : '';
   if (!texto) {
     console.warn(`[WhatsApp] Mensaje vacío para ${telefono} — no se envía (WhatsApp lo rechazaría)`);
-    return false;
+    return { ok: false, causa: 'el mensaje estaba vacío' };
   }
   try {
     await axios.post(
@@ -316,11 +319,21 @@ async function enviarMensaje(telefono, mensaje) {
       { messaging_product: 'whatsapp', to: telefono, type: 'text', text: { body: texto.slice(0, 4096) } },
       { headers: { 'Authorization': `Bearer ${WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' } }
     );
-    return true;
+    pedidos.registrarMensaje(telefono, quien, texto.slice(0, 4096));
+    return { ok: true };
   } catch (err) {
     console.error('Error enviando mensaje:', err.response?.data || err.message);
-    return false;
+    const e = (err.response && err.response.data && err.response.data.error) || {};
+    let causa;
+    if (e.code === 131047) causa = 'pasaron más de 24 horas desde su último mensaje, y WhatsApp solo permite escribirle si te escribió hace menos de 24 horas';
+    else if (e.code === 190) causa = 'el token de WhatsApp (WHATSAPP_TOKEN en Render) venció o no es válido: hay que generar uno nuevo';
+    else causa = String(e.message || err.message || 'error desconocido').replace(/[_*\[\]`]/g, ' ');
+    return { ok: false, codigo: e.code, causa };
   }
+}
+
+async function enviarMensaje(telefono, mensaje, quien) {
+  return (await enviarMensajeDetallado(telefono, mensaje, quien)).ok;
 }
 
 async function notificarAdmin(tipo, telefono, mensaje) {
@@ -533,10 +546,25 @@ async function procesarMensaje(mensaje) {
   try {
     await estadoCargado;
     if (!mensaje) return;
-    if (mensaje.type !== 'text') { await procesarArchivo(mensaje); return; }
+    if (mensaje.type !== 'text') {
+      pedidos.registrarMensaje(mensaje.from, 'Cliente', `[${mensaje.type}]${String((mensaje[mensaje.type] || {}).caption || '') ? ' ' + String(mensaje[mensaje.type].caption) : ''}`);
+      await procesarArchivo(mensaje);
+      return;
+    }
     const telefono = mensaje.from;
     const texto = mensaje.text.body.trim();
     console.log(`Mensaje de ${telefono}: ${texto}`);
+    pedidos.registrarMensaje(telefono, 'Cliente', texto);
+
+    // "BAJA": quien está en la lista de ofertas se da de baja solo (si no está en la lista, el mensaje sigue su camino normal)
+    if (/^\s*(baja|stop)[\s.!]*$/i.test(texto)) {
+      const estabaEnLista = await OfertasLista.darDeBaja(telefono).catch(e => { console.error('[OfertasLista] baja falló:', e.message); return false; });
+      if (estabaEnLista) {
+        await enviarMensaje(telefono, 'Listo, ya no te enviaremos ofertas. Cuando quieras volver, te esperamos en althamirgt.com 🖤');
+        await telegramEnviarAdmin(`🔕 +${telefono} se dio de baja de la lista de ofertas.`, null);
+        return;
+      }
+    }
 
     if (esOrdenWeb(texto)) {
       await enviarMensaje(telefono, `Orden recibida. ${enHorario() ? 'Un asesor te contactará en breve para confirmar detalles. Horario Lun-Sab 9am-8pm' : 'Estamos fuera de horario (Lun-Sab 9am-8pm); un asesor te contactará en cuanto abramos para confirmar los detalles.'}`);
@@ -711,6 +739,7 @@ async function responderConArchivo(mensaje) {
   try {
     await reenviarArchivoAWhatsApp(mensaje, telefono);
     tocarEspera(telefono);
+    pedidos.registrarMensaje(telefono, 'Asesor', '[archivo enviado]');
     console.log(`[Telegram→WhatsApp] Archivo del asesor reenviado a ${telefono}`);
     await telegramEnviarAdmin(`✅ Archivo enviado a +${telefono}.`, null);
   } catch (e) {
@@ -762,6 +791,11 @@ app.post('/telegram-webhook', async (req, res) => {
       catch (e) { console.error('[Avisos] /resumen falló:', e.message); await telegramEnviarAdmin('⚠️ No pude armar el resumen ahora (Google Sheets no respondió). Intenta de nuevo en un minuto.', null); }
       return;
     }
+    if (/^\/ofertas(?:@\w+)?\s*$/i.test(comando)) {
+      try { await enviarListaOfertas(); }
+      catch (e) { console.error('[Ofertas] /ofertas falló:', e.message); await telegramEnviarAdmin('⚠️ No pude armar la lista de ofertas ahora (Google Sheets no respondió). Intenta de nuevo en un minuto.', null); }
+      return;
+    }
     if (/^\/pendientes(?:@\w+)?\s*$/i.test(comando)) {
       const lista = [...actividadAsesor].map(([tel, t]) => `+${tel} (hace ${Math.round((Date.now() - t) / 60000)} min)`);
       await telegramEnviarAdmin(lista.length ? `⏳ Clientes esperando asesor:\n${lista.join('\n')}` : '✅ No hay clientes esperando asesor.', null);
@@ -778,7 +812,7 @@ app.post('/telegram-webhook', async (req, res) => {
     const replyToId = mensaje.reply_to_message?.message_id;
     const replyToTexto = mensaje.reply_to_message?.text || mensaje.reply_to_message?.caption || '';
     if (!replyToId) {
-      await telegramEnviarAdmin(mLiberar ? '⚠️ Usa /liberar como respuesta (Reply) al aviso del cliente, o escribe /liberar 502XXXXXXXX.' : '⚠️ Para responderle al cliente, usa "Responder" (Reply) sobre su mensaje, no escribas suelto. Comandos: /resumen, /pendientes y /liberar.', null);
+      await telegramEnviarAdmin(mLiberar ? '⚠️ Usa /liberar como respuesta (Reply) al aviso del cliente, o escribe /liberar 502XXXXXXXX.' : '⚠️ Para responderle al cliente, usa "Responder" (Reply) sobre su mensaje, no escribas suelto. Comandos: /resumen, /ofertas, /pendientes y /liberar.', null);
       return;
     }
 
@@ -805,11 +839,17 @@ app.post('/telegram-webhook', async (req, res) => {
       return;
     }
     if (comando.startsWith('/')) { // un comando desconocido jamás se reenvía al cliente
-      await telegramEnviarAdmin('⚠️ Comando no reconocido. Disponibles: /resumen, /pendientes y /liberar.', null);
+      await telegramEnviarAdmin('⚠️ Comando no reconocido. Disponibles: /resumen, /ofertas, /pendientes y /liberar.', null);
       return;
     }
 
-    await enviarMensaje(telefono, mensaje.text);
+    const envio = await enviarMensajeDetallado(telefono, mensaje.text, 'Asesor');
+    if (!envio.ok) {
+      console.error(`[Telegram→WhatsApp] NO se entregó la respuesta del asesor a ${telefono}: ${envio.causa}`);
+      const alterno = envio.codigo === 131047 ? `\nPuedes escribirle desde tu WhatsApp personal: https://wa.me/${numeroWA(telefono)}` : '';
+      await telegramEnviarAdmin(`⚠️ NO se entregó tu mensaje a +${telefono}: ${envio.causa}.${alterno}`, null);
+      return;
+    }
     tocarEspera(telefono);
     // Nota: NO liberamos automáticamente a Noor aquí — dejamos que tú decidas
     // cuándo terminó la conversación escribiendo /liberar (como respuesta al aviso del cliente)
@@ -834,6 +874,27 @@ function conCORS(res) {
 const limitePedidosCrear = limitar(6);
 const limitePedidosConsultar = limitar(15);
 const conLimite = (limite) => (req, res, next) => { conCORS(res); return limite(req, res, next); };
+
+// ─── Lista de ofertas por WhatsApp (el cliente deja su número y acepta recibir ofertas) ───
+const limiteOfertasLista = limitar(5);
+app.options('/ofertas-lista', (req, res) => { conCORS(res); res.sendStatus(200); });
+app.post('/ofertas-lista', conLimite(limiteOfertasLista), async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.web) return res.json({ ok: true });                                   // campo trampa: solo lo llenan los bots
+    if (b.acepta !== true) return res.status(400).json({ ok: false, error: 'consentimiento' });
+    const r = await OfertasLista.suscribir({ telefono: b.telefono, nombre: b.nombre, origen: b.origen });
+    if (!r.ok) return res.status(400).json({ ok: false, error: 'telefono' });
+    if (r.estado !== 'ya') {
+      const n = String(b.nombre || '').trim().slice(0, 60);
+      telegramEnviarAdmin(`🔔 Nuevo suscriptor de ofertas por WhatsApp: +${r.telefono}${n ? ' (' + n + ')' : ''}. Cuando haya una oferta activa, escribe /ofertas.`, null).catch(() => {});
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[OfertasLista] /ofertas-lista falló:', e.message);
+    res.status(500).json({ ok: false });
+  }
+});
 
 app.options(['/pedido', '/pedido/:telefono', '/pedido/confirmar-pago'], (req, res) => {
   conCORS(res); res.sendStatus(200);
@@ -999,6 +1060,35 @@ app.get('/health', async (req, res) => {
   saludCache = { t: Date.now(), status: reportarCaida ? 503 : 200, body: cuerpoSalud };
   res.status(reportarCaida ? 503 : 200).json(cuerpoSalud);
 });
+
+// ═══ OFERTAS POR WHATSAPP ═════════════════════════════════════════════════════
+// /ofertas en Telegram: toma la primera oferta vigente de la pestaña "Ofertas" y te manda, de a 6, a quienes
+// pidieron recibirlas y aún no se les ha mostrado esa oferta, cada uno con su enlace de WhatsApp ya escrito.
+// Los envía tu WhatsApp (no el bot), así que no se necesitan plantillas de Meta. Quien escribe BAJA sale solo.
+function msgOferta(s, o, precio, hasta) {
+  const n = nombrePila(s.nombre);
+  return `Hola${n ? ' ' + n : ''} 🖤 Te escribe Althamir GT. Tenemos: ${o.titulo}${precio ? ' por ' + precio : ''}${hasta}. ¿Quieres que te la aparte? Si ya no quieres recibir ofertas, responde BAJA.`;
+}
+async function enviarListaOfertas() {
+  const ofertas = await leerOfertas();
+  if (!ofertas.length) { await telegramEnviarAdmin('ℹ️ No hay ofertas vigentes. En la pestaña "Ofertas" del Sheet pon Activa = Si (y revisa Inicio/Fin) y vuelve a escribir /ofertas.', null); return; }
+  const o = ofertas[0];
+  const tipo = 'of-' + crypto.createHash('sha1').update(String(o.id)).digest('hex').slice(0, 8);   // cabe en los 20 caracteres de la pestaña Avisos
+  const activos = await OfertasLista.activos();
+  if (!activos.length) { await telegramEnviarAdmin('ℹ️ Todavía no hay suscriptores activos en la lista de ofertas.', null); return; }
+  await avisosCargados;
+  const pendientes = activos.filter(s => !pedidos.yaAvisado(s.telefono, tipo));
+  if (!pendientes.length) { await telegramEnviarAdmin(`✅ Ya les mostré «${o.titulo}» a los ${activos.length} suscriptores activos. Cuando cambies de oferta, vuelve a escribir /ofertas.`, null); return; }
+  const lote = pendientes.slice(0, 6);
+  const p = String(o.precio || '').trim();
+  const precio = /^\d+(\.\d+)?$/.test(p) ? 'Q' + p : p;
+  const hasta = o.fin ? ` (hasta el ${Number(fechaGT(o.fin).slice(8))}/${Number(fechaGT(o.fin).slice(5, 7))})` : '';
+  await telegramEnviarAdmin(`🔔 Oferta: «${o.titulo}»${precio ? ' · ' + precio : ''}\nPendientes: ${pendientes.length}. Te muestro ${lote.length}; toca cada enlace para enviarlo desde tu WhatsApp. Si quedan más, escribe /ofertas otra vez.`, null);
+  for (const s of lote) {
+    await telegramEnviarAdmin(`+${s.telefono}${s.nombre ? ' · ' + s.nombre : ''}\n${enlaceWA(s.telefono, msgOferta(s, o, precio, hasta))}`, null);
+    await pedidos.registrarAviso(s.telefono, tipo);
+  }
+}
 
 const PORT = process.env.PORT || 3000;
 
@@ -1211,6 +1301,9 @@ async function revisarAvisos() { // se ejecuta cada 15 minutos
 setInterval(revisarAvisos, 15 * 60 * 1000).unref();
 setTimeout(revisarAvisos, 30 * 1000).unref();
 
+process.once('SIGTERM', () => { // Render avisa con SIGTERM antes de apagar: guardamos lo pendiente del historial
+  Promise.race([pedidos.vaciarMensajes(), new Promise(r => setTimeout(r, 5000))]).finally(() => process.exit(0));
+});
 const estadoCargado = restaurarEsperas(); // los mensajes esperan a que termine (máx. 8 s)
 
 app.listen(PORT, () => {
