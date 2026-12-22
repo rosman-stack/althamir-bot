@@ -1005,11 +1005,12 @@ app.get('/health', async (req, res) => {
     // Groq respondió bien a un cliente hace poco: no gastamos otra llamada de cuota en el ping
   } else {
     try {
-      await axios.post(
-        'https://api.groq.com/openai/v1/chat/completions',
-        { model: 'openai/gpt-oss-20b', messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 },
-        { headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' }, timeout: 8000 }
-      );
+      // Pedir la lista de modelos NO genera texto, así que no gasta el cupo diario del modelo (en el plan gratis de Groq son
+      // solo 100 solicitudes al día por modelo y el ping de antes, cada 10 minutos, se las comía todas).
+      const r = await axios.get('https://api.groq.com/openai/v1/models',
+        { headers: { 'Authorization': `Bearer ${GROQ_API_KEY}` }, timeout: 8000 });
+      const modelo = (r.data?.data || []).find((m) => m.id === 'openai/gpt-oss-20b');
+      if (!modelo || modelo.active === false) problemas.push('Groq: el modelo openai/gpt-oss-20b ya no está disponible');
     } catch (e) {
       // 429 = límite de uso: la clave y el servicio funcionan, así que no es una caída (antes mandaba una falsa alarma a Telegram)
       if (e.response?.status === 429) console.warn('[salud] Groq en límite de uso (429): no es una caída');
@@ -1065,9 +1066,11 @@ app.get('/health', async (req, res) => {
 // /ofertas en Telegram: toma la primera oferta vigente de la pestaña "Ofertas" y te manda, de a 6, a quienes
 // pidieron recibirlas y aún no se les ha mostrado esa oferta, cada uno con su enlace de WhatsApp ya escrito.
 // Los envía tu WhatsApp (no el bot), así que no se necesitan plantillas de Meta. Quien escribe BAJA sale solo.
+// Número de WhatsApp del negocio (el de Noor): la baja solo se procesa si el cliente escribe BAJA a ESTE número, no al tuyo personal.
+const NUMERO_NEGOCIO_WA = '50252547623';
 function msgOferta(s, o, precio, hasta) {
   const n = nombrePila(s.nombre);
-  return `Hola${n ? ' ' + n : ''} 🖤 Te escribe Althamir GT. Tenemos: ${o.titulo}${precio ? ' por ' + precio : ''}${hasta}. ¿Quieres que te la aparte? Si ya no quieres recibir ofertas, responde BAJA.`;
+  return `Hola${n ? ' ' + n : ''} 🖤 Te escribe Althamir GT. Tenemos: ${o.titulo}${precio ? ' por ' + precio : ''}${hasta}. ¿Quieres que te la aparte? Si ya no quieres recibir ofertas, escribe BAJA aquí: https://wa.me/${NUMERO_NEGOCIO_WA}?text=BAJA`;
 }
 async function enviarListaOfertas() {
   const ofertas = await leerOfertas();
