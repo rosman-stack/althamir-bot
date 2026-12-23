@@ -54,6 +54,9 @@ function parsearCSV(texto) {
   const idxDisp = enc.findIndex(h => h.includes('disponible') || h.includes('activo') || h.includes('active') || h === 'status');
   const idxImg = enc.findIndex(h => h === 'imagen' || h === 'foto' || h.includes('imagen') || h.includes('image') || h.includes('foto'));
   const idxDesc = enc.findIndex(h => h === 'descripcion' || h === 'descripción' || h.includes('descripcion') || h.includes('description'));
+  const idxPerfil = enc.findIndex(h => h === 'perfil' || h.includes('perfil'));            // opcional: perfiles del test de herramientas
+  const idxBot = enc.findIndex(h => h === 'botella');                                      // precio de la botella (bajo pedido)
+  const idxMlBot = enc.findIndex(h => h.replace(/\s+/g, '') === 'mlbotella');
   if (idxNombre < 0) return [];
   const filas = [];
   for (let i = 1; i < lineas.length; i++) {
@@ -68,7 +71,10 @@ function parsearCSV(texto) {
       ml10: precioNum(cols[idx10]),
       disponible: ['si', 'sí', 'yes', 'true', '1', 'activo', 'active', '✓', '✔'].includes(disp),
       imagenes: (idxImg >= 0 ? (cols[idxImg] || '') : '').split('|').map(u => u.trim()).filter(u => /^https:\/\//i.test(u)),
-      descripcion: idxDesc >= 0 ? (cols[idxDesc] || '').trim() : ''
+      descripcion: idxDesc >= 0 ? (cols[idxDesc] || '').trim() : '',
+      perfil: idxPerfil >= 0 ? (cols[idxPerfil] || '') : '',
+      botella: idxBot >= 0 ? precioNum(cols[idxBot]) : null,
+      mlBotella: idxMlBot >= 0 ? precioNum(cols[idxMlBot]) : null
     });
   }
   return filas;
@@ -100,7 +106,7 @@ function fusionar(filasSheet) {
   const base = ESTATICOS.map(e => ({
     marca: e.marca, nombre: e.nombre, categoria: e.categoria || e.marca,
     descripcion: e.descripcion || '', imagenes: (e.imagenes || []).slice(),
-    ml5: e.ml5 || null, ml10: e.ml10 || null, disponible: true, origen: 'estatico'
+    ml5: e.ml5 || null, ml10: e.ml10 || null, botella: null, mlBotella: null, perfil: '', disponible: true, origen: 'estatico'
   }));
   const porNombre = new Map(base.map(p => [normalizar(p.nombre), p]));
   for (const f of filasSheet || []) {
@@ -115,10 +121,13 @@ function fusionar(filasSheet) {
       if (f.imagenes.length) p.imagenes = f.imagenes;
       if (f.ml5) p.ml5 = f.ml5;
       if (f.ml10) p.ml10 = f.ml10;
+      if (f.botella) p.botella = f.botella;
+      if (f.mlBotella) p.mlBotella = f.mlBotella;
+      if (f.perfil) p.perfil = f.perfil;
       p.disponible = f.disponible;
       p.origen = 'ambos';
     } else if (f.disponible && (f.ml5 || f.ml10)) { // producto nuevo creado solo en el Sheet
-      const nuevo = { marca: f.marca || 'Althamir', nombre: f.nombre, categoria: f.marca || 'Althamir', descripcion: f.descripcion, imagenes: f.imagenes, ml5: f.ml5, ml10: f.ml10, disponible: true, origen: 'sheet' };
+      const nuevo = { marca: f.marca || 'Althamir', nombre: f.nombre, categoria: f.marca || 'Althamir', descripcion: f.descripcion, imagenes: f.imagenes, ml5: f.ml5, ml10: f.ml10, botella: f.botella || null, mlBotella: f.mlBotella || null, perfil: f.perfil || '', disponible: true, origen: 'sheet' };
       base.push(nuevo); porNombre.set(k, nuevo);
     }
   }

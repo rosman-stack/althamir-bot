@@ -877,8 +877,16 @@ const conLimite = (limite) => (req, res, next) => { conCORS(res); return limite(
 
 // ─── Lista de ofertas por WhatsApp (el cliente deja su número y acepta recibir ofertas) ───
 const limiteOfertasLista = limitar(5);
-app.options('/ofertas-lista', (req, res) => { conCORS(res); res.sendStatus(200); });
+// Las herramientas (herramientas.althamirgt.com) también pueden suscribir a la lista; solo este endpoint acepta ese origen extra.
+const ORIGENES_OFERTAS = ['https://althamirgt.com', 'https://herramientas.althamirgt.com'];
+function corsOfertas(req, res) {
+  const o = req.headers.origin;
+  if (ORIGENES_OFERTAS.includes(o)) res.set('Access-Control-Allow-Origin', o);
+  res.set('Vary', 'Origin');
+}
+app.options('/ofertas-lista', (req, res) => { conCORS(res); corsOfertas(req, res); res.sendStatus(200); });
 app.post('/ofertas-lista', conLimite(limiteOfertasLista), async (req, res) => {
+  corsOfertas(req, res);
   try {
     const b = req.body || {};
     if (b.web) return res.json({ ok: true });                                   // campo trampa: solo lo llenan los bots

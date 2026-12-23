@@ -25,6 +25,12 @@
   to = "/.netlify/functions/sitemap"
   status = 200
   force = true
+# Catálogo público en JSON (lo usan las herramientas y guías para mostrar perfumes reales)
+[[redirects]]
+  from = "/api/catalogo"
+  to = "/.netlify/functions/catalogo-json"
+  status = 200
+  force = true
 # ── Páginas de categoría (por género y por marca) ──
 [[redirects]]
   from = "/perfumes-arabes"
