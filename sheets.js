@@ -1,5 +1,6 @@
 const { google } = require('googleapis');
-const Ofertas = require('./netlify/functions/lib/ofertas'); // misma lógica que el checkout web (fechas, vigencia, texto para Noor)
+const Ofertas = require('./netlify/functions/lib/ofertas');
+const Temporada = require('./netlify/functions/lib/temporada'); // piezas únicas de temporada // misma lógica que el checkout web (fechas, vigencia, texto para Noor)
 
 const SHEET_ID = '1f5c5QtzH4EmxKSaCsfhnhuVtPUfC_ko9gxYHe9JB7II';
 const SHEET_RANGE = 'A1:Z200'; // hasta la Z: así se lee también la columna "Botella" (las de costo no se usan)
@@ -158,6 +159,36 @@ async function textoOfertasParaNoor() {
   }
 }
 
+// ─── Temporada (pestaña "Temporada": piezas únicas, no perfumería) ───
+const TEMPORADA_RANGE = "'Temporada'!A1:K80";
+const TEMPORADA_TTL = 60 * 1000;
+let cacheTemporada = null; // { t, filas }
+
+async function leerTemporada() {
+  const ahora = Date.now();
+  if (!cacheTemporada || ahora - cacheTemporada.t >= TEMPORADA_TTL) {
+    try {
+      const sheets = await getSheetsClient();
+      const r = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: TEMPORADA_RANGE });
+      cacheTemporada = { t: ahora, filas: r.data.values || [] };
+    } catch (err) {
+      if (/unable to parse range|not found|400/i.test(err.message)) {
+        cacheTemporada = { t: ahora, filas: [] };   // la pestaña todavía no existe: simplemente no hay edición limitada
+      } else {
+        console.error('[Sheets] ❌ Error leyendo la temporada:', err.message);
+        if (!cacheTemporada) return [];
+      }
+    }
+  }
+  return Temporada.procesarFilas(cacheTemporada.filas);
+}
+
+// Bloque de texto para el prompt de Noor ('' si no hay piezas activas o algo falla)
+async function textoTemporadaParaNoor() {
+  try { return Temporada.textoParaNoor(await leerTemporada()); }
+  catch (err) { console.error('[Sheets] Temporada no disponible para Noor:', err.message); return ''; }
+}
+
 function formatearCatalogo(productos) {
   if (!productos || productos.length === 0) return null;
   
@@ -192,6 +223,6 @@ function formatearCatalogo(productos) {
 }
 
 module.exports = {
-  leerInventario, formatearCatalogo, leerOfertas, textoOfertasParaNoor,
+  leerInventario, formatearCatalogo, leerOfertas, textoOfertasParaNoor, textoTemporadaParaNoor, leerTemporada,
   _pruebas: { setCliente: (c) => { clienteDePrueba = c; cacheOfertas = null; } }
 };

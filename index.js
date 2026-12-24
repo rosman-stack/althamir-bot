@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
-const { leerInventario, formatearCatalogo, textoOfertasParaNoor, leerOfertas } = require('./sheets');
+const { leerInventario, formatearCatalogo, textoOfertasParaNoor, leerOfertas, textoTemporadaParaNoor } = require('./sheets');
 const Botellas = require('./botellas'); // precio de botella completa desde el Sheet
 const Origenes = require('./origenes'); // de dónde vienen los pedidos (resumen de las 9 am)
 
@@ -248,7 +248,7 @@ AL HARAMAIN: Amber Oud Gold Edition (5ml Q50 · 10ml Q90)
 Para catálogo completo y actualizado visita althamirgt.com`;
 
 async function getNoorSystem() {
-  const ofertas = await textoOfertasParaNoor(); // '' si no hay ofertas vigentes (nunca lanza error)
+  const ofertas = (await textoOfertasParaNoor()) + (await textoTemporadaParaNoor()); // '' si no hay ofertas ni piezas de temporada (nunca lanza error)
   try {
     const productos = await leerInventario();
     const catalogo = formatearCatalogo(productos);
@@ -941,6 +941,7 @@ app.post('/pedido', (req, res, next) => (esLlamadaInterna(req) ? next() : conLim
       `📞 Teléfono: ${telefono}\n` +
       `📍 Dirección: ${direccion || 'No especificada'}\n` +
       `🧴 Productos: ${productos}\n` +
+      (/pieza única/i.test(productos) ? '⚠️ Incluye piezas de temporada: confirma que sigan disponibles y baja el Stock en la pestaña Temporada del Sheet.\n' : '') +
       `💰 Total: Q${total}\n` +
       (origen ? `🔗 Origen: ${origen}\n` : '') +
       `📌 Estado: ${estadoInicial}`,

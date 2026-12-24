@@ -618,6 +618,39 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
   <div class="ofertas-grid" id="ofertasGrid"></div>
 </section>
 
+<!-- EDICIÓN LIMITADA / TEMPORADA: piezas únicas que no son perfumería. Se llena desde la pestaña "Temporada" del Google Sheet -->
+<style id="temporada-estilos">
+.temporada-section{max-width:1100px;margin:0 auto;padding:70px 24px 10px;position:relative;z-index:1}
+.temporada-section .section-header{margin-bottom:14px}
+.temporada-sub{text-align:center;font-size:13px;line-height:1.7;color:var(--text-dim);margin:0 auto 34px;max-width:520px}
+.temporada-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.tp-card{position:relative;display:flex;flex-direction:column;background:var(--bg3);border:1px solid var(--gold-border);border-radius:12px;overflow:hidden}
+.tp-img{aspect-ratio:1/1;background:var(--bg2);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tp-img img{width:100%;height:100%;object-fit:cover;display:block}
+.tp-img span{font-size:34px;opacity:.3}
+.tp-badge{position:absolute;top:10px;left:10px;padding:4px 11px;border-radius:999px;background:var(--gold);color:#060d08;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
+.tp-badge.agotado{background:#5b5348;color:#f0e6c8}
+.tp-body{display:flex;flex-direction:column;gap:6px;padding:16px;flex:1}
+.tp-marca{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+.tp-nombre{font-family:'Playfair Display',serif;font-size:18px;line-height:1.3;color:var(--text)}
+.tp-cat{font-size:11px;color:var(--text-muted)}
+.tp-desc{font-size:12px;line-height:1.65;color:var(--text-dim)}
+.tp-nota{font-size:11px;line-height:1.5;color:var(--text-muted)}
+.tp-precio{margin-top:auto;padding-top:8px;font-family:'Playfair Display',serif;font-size:24px;color:var(--gold)}
+.tp-btn{display:block;width:100%;margin-top:8px;padding:12px 14px;border:1px solid var(--gold);color:var(--gold);background:transparent;border-radius:6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:inherit;transition:background .2s,color .2s}
+.tp-btn:hover:not([disabled]){background:var(--gold);color:#060d08}
+.tp-btn[disabled]{opacity:.45;cursor:default}
+.tp-card.agotado .tp-img img{filter:grayscale(1) opacity(.55)}
+</style>
+<section class="temporada-section" id="temporada" style="display:none" aria-label="Edición limitada de temporada">
+  <div class="section-header">
+    <p class="section-label">✦ Edición limitada</p>
+    <h2 class="section-title">Piezas únicas de temporada</h2>
+  </div>
+  <p class="temporada-sub">Cada pieza es única y, cuando se vende, no se repone.</p>
+  <div class="temporada-grid" id="temporadaGrid"></div>
+</section>
+
 <!-- TEST DE PERFUMES: acceso rápido, arriba del catálogo -->
 <section class="test-banner" id="testBanner" aria-label="Test de perfumes">
   <a class="test-banner-link" href="https://herramientas.althamirgt.com/test-de-perfumes/?utm_source=tienda&amp;utm_medium=referral&amp;utm_term=sitio&amp;utm_campaign=herramientas&amp;utm_content=banner-inicio">
@@ -1665,8 +1698,9 @@ function updateCartUI() {
   if (cartTotal) cartTotal.textContent = 'Q ' + total.toFixed(0);
 
   const countLabel = document.getElementById('cartItemCount');
-  const nDecants = cart.reduce((s, i) => s + i.qty * (i.cantidad || 1), 0);
-  if (countLabel) countLabel.textContent = nDecants + (nDecants === 1 ? ' decant' : ' decants');
+  const nDecants = cart.reduce((s, i) => s + (i.temporada ? 0 : i.qty * (i.cantidad || 1)), 0);
+  const nPiezas = cart.reduce((s, i) => s + (i.temporada ? i.qty : 0), 0);
+  if (countLabel) countLabel.textContent = [nDecants ? nDecants + (nDecants === 1 ? ' decant' : ' decants') : '', nPiezas ? nPiezas + (nPiezas === 1 ? ' pieza' : ' piezas') : ''].filter(Boolean).join(' · ');
 
   const clearBtn = document.getElementById('clearCartBtn');
   if (clearBtn) clearBtn.classList.toggle('visible', cart.length > 0);
@@ -2239,6 +2273,7 @@ function changeQty(id, delta) {
   if (!item) return;
   item.qty += delta;
   if (item.oferta && item.qty > 10) { item.qty = 10; showToast('Máximo 10 combos por pedido. Para más, escríbenos por WhatsApp.'); }
+  if (item.temporada && item.qty > (item.maxQty || 1)) { item.qty = item.maxQty || 1; showToast('Es una pieza única de temporada: solo hay ' + item.qty + ' disponible' + (item.qty === 1 ? '' : 's') + '.'); }
   if (item.qty <= 0) {
     cart = cart.filter(i => i.id !== id);
   }
@@ -3187,6 +3222,7 @@ function quitarNoDisponiblesDelCarrito() {
   const quitados = [], ofertasQuitadas = [], ofertasCambiadas = [];
   let precioActualizado = false;
   cart = cart.filter(item => {
+    if (item.temporada) return true; // las piezas de temporada se validan contra su propia pestaña, no contra el inventario de perfumes
     if (item.oferta) {
       // Si ya se leyeron las ofertas y esta ya no está vigente (terminó o la apagaron), se quita.
       // (Si aún no cargan no se decide aquí: el servidor la valida igualmente al pagar.)
@@ -3874,7 +3910,7 @@ async function noorSend() {
     }
   }
 
-  const ofertasContext = window.altOfertasNoor ? window.altOfertasNoor() : '';
+  const ofertasContext = (window.altOfertasNoor ? window.altOfertasNoor() : '') + (window.altTemporadaNoor ? window.altTemporadaNoor() : '');
   const systemWithCart = NOOR_SYSTEM + cartContext + inventarioContext + ofertasContext;
 
   try {
@@ -5199,6 +5235,173 @@ if ('serviceWorker' in navigator) {
       if (a && min !== null) a.textContent = 'Ver decants desde Q' + (Number.isInteger(min) ? min : min.toFixed(2));
     } else if (n > 40) clearInterval(t);
   }, 500);
+})();
+</script>
+
+<script id="temporada-js">
+// ═══ EDICIÓN LIMITADA (TEMPORADA) ═══
+// Se edita SIN tocar código: Google Sheet, pestaña "Temporada" (una fila = una pieza).
+// Columnas: Activo | Marca | Nombre | Categoria | Precio | Stock | Imagen | Descripcion | Nota
+// Activo = Si → se muestra (con Stock 0 aparece "Agotado"). Stock vacío = 1 pieza. Imagen: https separadas con |
+// El precio que se ve aquí es informativo: al pagar con tarjeta el servidor vuelve a leer la hoja y cobra ESE precio y esas existencias.
+(function () {
+  'use strict';
+  var HOJA = 'Temporada', REFRESCO_MS = 300000;
+  var sec = document.getElementById('temporada'), grid = document.getElementById('temporadaGrid');
+  if (!sec || !grid) return;
+  var WA = (typeof WA_NUM !== 'undefined' && WA_NUM) ? WA_NUM : '50252547623';
+  var lista = [];   // piezas activas (con o sin existencias)
+
+  function filas(texto) {
+    var out = [], fila = [], c = '', q = false;
+    texto = String(texto).replace(/^\uFEFF/, '');
+    for (var i = 0; i < texto.length; i++) {
+      var ch = texto[i];
+      if (q) { if (ch === '"') { if (texto[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { fila.push(c); c = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texto[i + 1] === '\n') i++; fila.push(c); c = ''; out.push(fila); fila = []; }
+      else c += ch;
+    }
+    if (c !== '' || fila.length) { fila.push(c); out.push(fila); }
+    return out.filter(function (f) { return f.some(function (x) { return String(x).trim() !== ''; }); });
+  }
+  function norm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
+  function slug(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : null; }
+
+  // Misma lectura que el servidor (netlify/functions/lib/temporada.js): solo piezas ACTIVAS
+  function procesar(texto) {
+    var f = filas(texto);
+    if (f.length < 2) return [];
+    var cab = f[0].map(norm);
+    var ix = function () { for (var a = 0; a < arguments.length; a++) { var i = cab.indexOf(arguments[a]); if (i > -1) return i; } return -1; };
+    var I = { act: ix('activo', 'activa', 'publicar'), marca: ix('marca'), nombre: ix('nombre', 'producto'), cat: ix('categoria'), precio: ix('precio'),
+      stock: ix('stock', 'cantidad', 'existencias'), img: ix('imagen', 'imagenes', 'foto'), desc: ix('descripcion'), nota: ix('nota') };
+    if (I.act < 0 || I.nombre < 0 || I.precio < 0 || I.stock < 0) return [];   // protección: si Google devolviera otra pestaña, no se toma nada
+    var usados = {}, res = [];
+    for (var r = 1; r < f.length; r++) {
+      var c = f[r], v = function (i) { return i > -1 && c[i] !== undefined ? String(c[i]).trim() : ''; };
+      var nombre = v(I.nombre).slice(0, 120), precio = num(v(I.precio));
+      if (!nombre || !(precio > 0)) continue;
+      var marca = v(I.marca).slice(0, 60);
+      var stock = v(I.stock) === '' ? 1 : num(v(I.stock)); stock = stock === null ? 0 : Math.max(0, Math.floor(stock));
+      var id = slug(marca + ' ' + nombre) || 'pieza', base = id, n = 2;
+      while (usados[id]) id = base + '-' + (n++);
+      usados[id] = 1;
+      var activo = ['si', 'yes', 'true', '1'].indexOf(norm(v(I.act))) > -1;
+      if (!activo) continue;
+      res.push({ id: id, marca: marca, nombre: nombre, categoria: v(I.cat).slice(0, 40), precio: precio, stock: stock,
+        imagenes: v(I.img).split('|').map(function (u) { return u.trim(); }).filter(function (u) { return /^https:\/\//i.test(u); }).slice(0, 4),
+        descripcion: v(I.desc).slice(0, 500), nota: v(I.nota).slice(0, 160) });
+    }
+    return res;
+  }
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  function pintar() {
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+    // primero las que tienen existencias; las agotadas al final
+    var orden = lista.slice().sort(function (a, b) { return (b.stock > 0) - (a.stock > 0); });
+    if (!orden.length) { sec.style.display = 'none'; return; }
+    orden.forEach(function (p) {
+      var agotado = p.stock <= 0;
+      var card = el('article', 'tp-card' + (agotado ? ' agotado' : ''));
+      var img = el('div', 'tp-img');
+      if (p.imagenes[0]) {
+        var im = document.createElement('img');
+        im.src = (typeof cldThumb === 'function') ? cldThumb(p.imagenes[0], 600) : p.imagenes[0];
+        im.alt = [p.marca, p.nombre].filter(Boolean).join(' ');
+        im.loading = 'lazy'; im.decoding = 'async'; img.appendChild(im);
+      } else img.appendChild(el('span', '', '◈'));
+      card.appendChild(img);
+      card.appendChild(el('span', 'tp-badge' + (agotado ? ' agotado' : ''), agotado ? 'Agotado' : (p.stock === 1 ? 'Última pieza' : 'Quedan ' + p.stock)));
+      var body = el('div', 'tp-body');
+      if (p.marca) body.appendChild(el('div', 'tp-marca', p.marca));
+      body.appendChild(el('h3', 'tp-nombre', p.nombre));
+      if (p.categoria) body.appendChild(el('div', 'tp-cat', p.categoria));
+      if (p.descripcion) body.appendChild(el('p', 'tp-desc', p.descripcion));
+      if (p.nota) body.appendChild(el('p', 'tp-nota', p.nota));
+      body.appendChild(el('div', 'tp-precio', 'Q ' + (p.precio % 1 === 0 ? p.precio : p.precio.toFixed(2))));
+      var btn = el('button', 'tp-btn', agotado ? 'Agotado' : 'Agregar a mi orden');
+      btn.type = 'button';
+      if (agotado) btn.disabled = true; else btn.addEventListener('click', function () { agregar(p); });
+      body.appendChild(btn);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+    sec.style.display = '';
+  }
+
+  function agregar(p) {
+    var id = 'temporada|' + p.id;
+    var ya = cart.find(function (i) { return i.id === id; });
+    var plural = p.stock === 1 ? 'solo hay 1 disponible' : 'solo hay ' + p.stock + ' disponibles';
+    if (ya) {
+      if (ya.qty >= p.stock) { showToast('Es una pieza única de temporada: ' + plural + '.'); return; }
+      ya.qty++; ya.maxQty = p.stock; ya.price = p.precio; ya.priceDisplay = 'Q ' + p.precio;
+    } else {
+      cart.push({ id: id, temporada: p.id, name: [p.marca, p.nombre].filter(Boolean).join(' '), brand: 'Edición limitada', size: 'Pieza única',
+        price: p.precio, priceDisplay: 'Q ' + p.precio, img: p.imagenes[0] || '', qty: 1, maxQty: p.stock });
+    }
+    saveCart(); updateCartUI(); showCartFab();
+    altTrack('add_to_cart', { currency: 'GTQ', value: p.precio, items: [altItem([p.marca, p.nombre].filter(Boolean).join(' '), 'Edición limitada', 'Pieza única', p.precio, 1)] });
+    showToast('✓ Agregado a tu orden');
+  }
+  window.altAgregarTemporada = agregar;
+
+  // Quita del carrito lo que ya se vendió o se apagó, ajusta cantidades y precios a lo que dice la hoja
+  function sincronizarCarrito() {
+    var quitadas = [], ajustadas = [];
+    cart = cart.filter(function (it) {
+      if (!it.temporada) return true;
+      var p = lista.find(function (x) { return x.id === it.temporada; });
+      if (!p || p.stock <= 0) { quitadas.push(it.name); return false; }
+      if (it.qty > p.stock) { it.qty = p.stock; ajustadas.push(it.name); }
+      if (it.price !== p.precio) { it.price = p.precio; it.priceDisplay = 'Q ' + p.precio; ajustadas.push(it.name); }
+      it.maxQty = p.stock;
+      return true;
+    });
+    if (!quitadas.length && !ajustadas.length) return;
+    saveCart(); updateCartUI();
+    if (!cart.length) { var fab = document.getElementById('cartFab'); if (fab) fab.classList.add('hidden'); }
+    if (quitadas.length) showToast('ℹ️ Ya no está disponible: ' + quitadas.join(', ') + '. La quitamos de tu carrito.', 7000);
+    else showToast('ℹ️ Actualizamos tu carrito: una pieza de edición limitada cambió de precio o de existencias.', 6000);
+  }
+
+  function cargar() {
+    if (document.hidden || !window.ALT_SHEETS_ID) return;
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : 0;
+    var url = 'https://docs.google.com/spreadsheets/d/' + window.ALT_SHEETS_ID + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(HOJA) + '&_=' + Date.now();
+    fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (txt) {
+        clearTimeout(t);
+        if (txt === null) return;                       // sin respuesta: se queda lo que había (y el carrito no se toca)
+        lista = procesar(txt); window.altTemporadaVivas = lista;
+        pintar(); sincronizarCarrito();
+      })
+      .catch(function () { clearTimeout(t); });
+  }
+
+  // Para el chat web de Noor (mismo criterio que el de WhatsApp)
+  window.altTemporadaNoor = function () {
+    if (!lista.length) return '';
+    var q = function (n) { return 'Q' + (n % 1 === 0 ? n : n.toFixed(2)); };
+    var hay = lista.filter(function (p) { return p.stock > 0; }), ago = lista.filter(function (p) { return p.stock <= 0; });
+    var ls = hay.map(function (p) { return '- ' + [p.marca, p.nombre].filter(Boolean).join(' ') + (p.categoria ? ' (' + p.categoria + ')' : '') + ': ' + q(p.precio) + ' · ' + (p.stock === 1 ? 'última pieza' : 'quedan ' + p.stock) + (p.descripcion ? '. ' + p.descripcion : '') + (p.nota ? ' Nota: ' + p.nota : ''); });
+    return ['', '', 'EDICIÓN LIMITADA DE TEMPORADA (piezas únicas que NO son perfumería; datos reales de la tienda, todo lo que no esté aquí NO existe):']
+      .concat(ls.length ? ls : ['- (por ahora todo se agotó)'])
+      .concat(ago.length ? ['Ya agotadas (se vendieron): ' + ago.map(function (p) { return [p.marca, p.nombre].filter(Boolean).join(' '); }).join(', ')] : [])
+      .concat(['', 'CÓMO HABLAR DE LA EDICIÓN LIMITADA:',
+        '- Son piezas muy limitadas: no inventes escasez ni existencias; usa solo lo que dice la lista (precio y cuántas quedan).',
+        '- Dónde se compra: en la sección "Edición limitada" de esta misma página (carrito y pago con tarjeta) o por WhatsApp: un asesor confirma que la pieza siga disponible y coordina el pago y la entrega.',
+        '- No son perfumes: no los recomiendes como perfumes árabes. Menciónalos solo si el cliente pregunta por esas marcas o por regalos/cuidado corporal.']).join('\n');
+  };
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) cargar(); });
+  setInterval(cargar, REFRESCO_MS);
+  if (document.readyState === 'complete') cargar(); else window.addEventListener('load', cargar);
 })();
 </script>
 

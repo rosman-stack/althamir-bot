@@ -7,6 +7,7 @@
 
 const https = require('https');
 const Ofertas = require('./ofertas');
+const Temporada = require('./temporada'); // piezas únicas de temporada (pestaña "Temporada")
 
 const SHEET_ID = '1f5c5QtzH4EmxKSaCsfhnhuVtPUfC_ko9gxYHe9JB7II';
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`;
@@ -21,6 +22,9 @@ const MAX_COMBOS_POR_LINEA = 10;
 
 let cache = null; // { t, productos }
 let cacheOfertas = null; // { t, texto }
+let cacheTemporada = null; // { t, texto }
+const TEMPORADA_HOJA = 'Temporada';
+const TEMPORADA_CACHE_MS = 20 * 1000; // corto: son piezas únicas y las existencias cambian rápido
 let descargar = null; // se asigna abajo (permite sustituirla en pruebas)
 
 function normalizar(str) {
@@ -114,6 +118,16 @@ async function cargarOfertas() {
   return Ofertas.procesarCSV(cacheOfertas.texto, Date.now());
 }
 
+// Temporada: se baja el texto de la pestaña y se procesa en cada verificación (existencias siempre al día, caché de 20 s)
+async function cargarTemporada() {
+  const ahora = Date.now();
+  if (!cacheTemporada || ahora - cacheTemporada.t >= TEMPORADA_CACHE_MS) {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(TEMPORADA_HOJA)}&_=${ahora}`;
+    cacheTemporada = { t: ahora, texto: await descargar(url) };
+  }
+  return Temporada.procesarCSV(cacheTemporada.texto);
+}
+
 // Coincidencia exacta; si no, parcial pero SOLO si es inequívoca (un único candidato).
 function buscarProducto(productos, nombre) {
   const clave = normalizar(nombre);
@@ -147,7 +161,33 @@ async function verificarCarrito(cart) {
 
   const items = [];
   let ofertasVigentes = null; // se descargan solo si el carrito trae alguna oferta
+  let temporada = null; const usadoTemporada = {}; // piezas de temporada: se descargan solo si el carrito trae alguna
   for (const linea of cart) {
+    // ── Pieza de TEMPORADA (edición limitada, pieza única): el navegador solo dice QUÉ pieza y CUÁNTAS; el precio y las
+    //    existencias salen de la pestaña "Temporada" en CADA verificación. Cualquier "price" que mande se ignora.
+    if (linea && linea.temporada !== undefined && linea.temporada !== null) {
+      const idT = typeof linea.temporada === 'string' ? linea.temporada.slice(0, 120) : '';
+      const qtyT = linea.qty;
+      if (!idT) return { ok: false, status: 400, error: 'Pieza de temporada inválida en el carrito' };
+      if (!Number.isInteger(qtyT) || qtyT < 1 || qtyT > MAX_CANTIDAD) return { ok: false, status: 400, error: 'Cantidad inválida en el carrito' };
+      if (!temporada) {
+        try { temporada = await cargarTemporada(); }
+        catch (e) {
+          console.error('[Precios] No se pudo leer la temporada:', e.message);
+          return { ok: false, status: 503, error: 'No pudimos verificar las piezas de edición limitada en este momento. Intenta de nuevo en un minuto o haz tu pedido por WhatsApp.' };
+        }
+      }
+      const pz = temporada.find(x => x.id === idT && x.activo);
+      if (!pz) return { ok: false, status: 400, error: 'Una pieza de edición limitada de tu carrito ya no está disponible. Quítala del carrito.' };
+      usadoTemporada[idT] = (usadoTemporada[idT] || 0) + qtyT;
+      if (usadoTemporada[idT] > pz.stock) {
+        return { ok: false, status: 400, error: pz.stock <= 0
+          ? `"${pz.nombre}" ya se agotó. Quítala del carrito.`
+          : `De "${pz.nombre}" solo ${pz.stock === 1 ? 'queda 1 pieza' : 'quedan ' + pz.stock + ' piezas'}. Ajusta la cantidad en tu carrito.` };
+      }
+      items.push({ tipo: 'temporada', temporadaId: pz.id, nombre: [pz.marca, pz.nombre].filter(Boolean).join(' '), tamano: 'Pieza única', precio: pz.precio, qty: qtyT });
+      continue;
+    }
     // ── Oferta (combo): el navegador solo dice QUÉ oferta y QUÉ perfumes eligió; precio, cantidad de decants
     //    y tamaño los pone el servidor desde la pestaña "Ofertas". Cualquier "price" que mande se ignora.
     if (linea && linea.oferta !== undefined && linea.oferta !== null) {
@@ -207,7 +247,9 @@ async function verificarCarrito(cart) {
   const total = items.reduce((s, i) => s + i.precio * i.qty, 0);
   const productosTexto = items.map(i => i.tipo === 'oferta'
     ? `${i.qty}x OFERTA "${i.nombre}" [${i.picks.join(' + ')}]`
-    : `${i.qty}x ${i.nombre} (${i.tamano})`).join(', ').slice(0, 1450); // el registro de pedidos acepta hasta 1500 caracteres
+    : i.tipo === 'temporada'
+      ? `${i.qty}x ${i.nombre} (pieza única de temporada)`
+      : `${i.qty}x ${i.nombre} (${i.tamano})`).join(', ').slice(0, 1450); // el registro de pedidos acepta hasta 1500 caracteres
   return { ok: true, items, total, productosTexto };
 }
 
@@ -215,6 +257,6 @@ descargar = (url) => descargarTexto(url);
 
 module.exports = {
   verificarCarrito, parsearCSV, normalizar,
-  _limpiarCache: () => { cache = null; cacheOfertas = null; },
+  _limpiarCache: () => { cache = null; cacheOfertas = null; cacheTemporada = null; },
   _setDescargar: (fn) => { descargar = fn; }   // solo para pruebas automáticas
 };
