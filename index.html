@@ -625,9 +625,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
 .temporada-sub{text-align:center;font-size:13px;line-height:1.7;color:var(--text-dim);margin:0 auto 34px;max-width:520px}
 .temporada-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
 .tp-card{position:relative;display:flex;flex-direction:column;background:var(--bg3);border:1px solid var(--gold-border);border-radius:12px;overflow:hidden}
-.tp-img{aspect-ratio:1/1;background:var(--bg2);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.tp-img img{width:100%;height:100%;object-fit:cover;display:block}
-.tp-img span{font-size:34px;opacity:.3}
+.tp-card .card-image{background:var(--bg2)}   /* la imagen y el carrusel usan los mismos estilos .card-image de los perfumes */
 .tp-badge{position:absolute;top:10px;left:10px;padding:4px 11px;border-radius:999px;background:var(--gold);color:#060d08;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
 .tp-badge.agotado{background:#5b5348;color:#f0e6c8}
 .tp-body{display:flex;flex-direction:column;gap:6px;padding:16px;flex:1}
@@ -640,7 +638,7 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
 .tp-btn{display:block;width:100%;margin-top:8px;padding:12px 14px;border:1px solid var(--gold);color:var(--gold);background:transparent;border-radius:6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:inherit;transition:background .2s,color .2s}
 .tp-btn:hover:not([disabled]){background:var(--gold);color:#060d08}
 .tp-btn[disabled]{opacity:.45;cursor:default}
-.tp-card.agotado .tp-img img{filter:grayscale(1) opacity(.55)}
+.tp-card.agotado .card-image img{filter:grayscale(1) opacity(.55)}
 </style>
 <section class="temporada-section" id="temporada" style="display:none" aria-label="Edición limitada de temporada">
   <div class="section-header">
@@ -1945,6 +1943,8 @@ if (barraInner && barraFiltros) {
 //  1) al cargar la página (tarjetas estáticas del HTML)
 //  2) cuando Sheets crea una tarjeta nueva (crearProductosNuevosDesdeSheet)
 //  3) cuando Sheets actualiza las fotos de una tarjeta existente (aplicarImagenesSheet)
+// Se expone para que la sección de Edición limitada lo use: esa sección es otro <script> y no ve esta función si no está en window
+window.altCarrusel = configurarCarruselTarjeta;
 function configurarCarruselTarjeta(card) {
   let imgs = [];
   try { imgs = JSON.parse(card.dataset.imgs || '[]').filter(Boolean); } catch (e) { imgs = []; }
@@ -5242,7 +5242,7 @@ if ('serviceWorker' in navigator) {
 // ═══ EDICIÓN LIMITADA (TEMPORADA) ═══
 // Se edita SIN tocar código: Google Sheet, pestaña "Temporada" (una fila = una pieza).
 // Columnas: Activo | Marca | Nombre | Categoria | Precio | Stock | Imagen | Descripcion | Nota
-// Activo = Si → se muestra (con Stock 0 aparece "Agotado"). Stock vacío = 1 pieza. Imagen: https separadas con |
+// Activo = Si → se muestra (con Stock 0 aparece "Agotado"). Stock vacío = 1 pieza. Imagen: https separadas con | o una por línea (igual que los perfumes)
 // El precio que se ve aquí es informativo: al pagar con tarjeta el servidor vuelve a leer la hoja y cobra ESE precio y esas existencias.
 (function () {
   'use strict';
@@ -5251,6 +5251,9 @@ if ('serviceWorker' in navigator) {
   if (!sec || !grid) return;
   var WA = (typeof WA_NUM !== 'undefined' && WA_NUM) ? WA_NUM : '50252547623';
   var lista = [];   // piezas activas (con o sin existencias)
+  // showToast vive dentro de otro bloque de la página y desde aquí NO se ve (lanzaba ReferenceError): se usa window.altToast, como las ofertas
+  var avisar = function (m, ms) { try { (window.altToast || function () {})(m, ms); } catch (_) {} };
+  var ultimaFirma = '';
 
   function filas(texto) {
     var out = [], fila = [], c = '', q = false;
@@ -5292,7 +5295,7 @@ if ('serviceWorker' in navigator) {
       var activo = ['si', 'yes', 'true', '1'].indexOf(norm(v(I.act))) > -1;
       if (!activo) continue;
       res.push({ id: id, marca: marca, nombre: nombre, categoria: v(I.cat).slice(0, 40), precio: precio, stock: stock,
-        imagenes: v(I.img).split('|').map(function (u) { return u.trim(); }).filter(function (u) { return /^https:\/\//i.test(u); }).slice(0, 4),
+        imagenes: v(I.img).split(/[|\n]/).map(function (u) { return u.trim(); }).filter(function (u) { return /^https:\/\//i.test(u); }).slice(0, 8),
         descripcion: v(I.desc).slice(0, 500), nota: v(I.nota).slice(0, 160) });
     }
     return res;
@@ -5307,13 +5310,17 @@ if ('serviceWorker' in navigator) {
     orden.forEach(function (p) {
       var agotado = p.stock <= 0;
       var card = el('article', 'tp-card' + (agotado ? ' agotado' : ''));
-      var img = el('div', 'tp-img');
-      if (p.imagenes[0]) {
+      // Mismo carrusel que las tarjetas de perfumes (flechas, puntos, "N fotos" y deslizar con el dedo): lo arma configurarCarruselTarjeta()
+      card.dataset.imgs = JSON.stringify(p.imagenes);
+      card.dataset.name = [p.marca, p.nombre].filter(Boolean).join(' ');
+      var img = el('div', 'card-image');
+      if (p.imagenes.length) {
         var im = document.createElement('img');
-        im.src = (typeof cldThumb === 'function') ? cldThumb(p.imagenes[0], 600) : p.imagenes[0];
-        im.alt = [p.marca, p.nombre].filter(Boolean).join(' ');
-        im.loading = 'lazy'; im.decoding = 'async'; img.appendChild(im);
-      } else img.appendChild(el('span', '', '◈'));
+        im.alt = card.dataset.name; im.loading = 'lazy'; im.decoding = 'async';
+        if (typeof window.altCarrusel !== 'function') im.src = (typeof cldThumb === 'function') ? cldThumb(p.imagenes[0], 520) : p.imagenes[0];
+        img.appendChild(im);
+        img.appendChild(el('div', 'img-count'));
+      } else img.appendChild(el('div', 'card-img-placeholder', '◈'));
       card.appendChild(img);
       card.appendChild(el('span', 'tp-badge' + (agotado ? ' agotado' : ''), agotado ? 'Agotado' : (p.stock === 1 ? 'Última pieza' : 'Quedan ' + p.stock)));
       var body = el('div', 'tp-body');
@@ -5329,6 +5336,7 @@ if ('serviceWorker' in navigator) {
       body.appendChild(btn);
       card.appendChild(body);
       grid.appendChild(card);
+      if (typeof window.altCarrusel === 'function') window.altCarrusel(card); // mismo carrusel de los perfumes
     });
     sec.style.display = '';
   }
@@ -5338,7 +5346,7 @@ if ('serviceWorker' in navigator) {
     var ya = cart.find(function (i) { return i.id === id; });
     var plural = p.stock === 1 ? 'solo hay 1 disponible' : 'solo hay ' + p.stock + ' disponibles';
     if (ya) {
-      if (ya.qty >= p.stock) { showToast('Es una pieza única de temporada: ' + plural + '.'); return; }
+      if (ya.qty >= p.stock) { avisar('Es una pieza única de temporada: ' + plural + '.'); return; }
       ya.qty++; ya.maxQty = p.stock; ya.price = p.precio; ya.priceDisplay = 'Q ' + p.precio;
     } else {
       cart.push({ id: id, temporada: p.id, name: [p.marca, p.nombre].filter(Boolean).join(' '), brand: 'Edición limitada', size: 'Pieza única',
@@ -5346,7 +5354,7 @@ if ('serviceWorker' in navigator) {
     }
     saveCart(); updateCartUI(); showCartFab();
     altTrack('add_to_cart', { currency: 'GTQ', value: p.precio, items: [altItem([p.marca, p.nombre].filter(Boolean).join(' '), 'Edición limitada', 'Pieza única', p.precio, 1)] });
-    showToast('✓ Agregado a tu orden');
+    avisar('✓ Agregado a tu orden');
   }
   window.altAgregarTemporada = agregar;
 
@@ -5365,8 +5373,8 @@ if ('serviceWorker' in navigator) {
     if (!quitadas.length && !ajustadas.length) return;
     saveCart(); updateCartUI();
     if (!cart.length) { var fab = document.getElementById('cartFab'); if (fab) fab.classList.add('hidden'); }
-    if (quitadas.length) showToast('ℹ️ Ya no está disponible: ' + quitadas.join(', ') + '. La quitamos de tu carrito.', 7000);
-    else showToast('ℹ️ Actualizamos tu carrito: una pieza de edición limitada cambió de precio o de existencias.', 6000);
+    if (quitadas.length) avisar('ℹ️ Ya no está disponible: ' + quitadas.join(', ') + '. La quitamos de tu carrito.', 7000);
+    else avisar('ℹ️ Actualizamos tu carrito: una pieza de edición limitada cambió de precio o de existencias.', 6000);
   }
 
   function cargar() {
@@ -5379,7 +5387,9 @@ if ('serviceWorker' in navigator) {
         clearTimeout(t);
         if (txt === null) return;                       // sin respuesta: se queda lo que había (y el carrito no se toca)
         lista = procesar(txt); window.altTemporadaVivas = lista;
-        pintar(); sincronizarCarrito();
+        var firma = JSON.stringify(lista);
+        if (firma !== ultimaFirma) { ultimaFirma = firma; pintar(); }   // si nada cambió no se redibuja: así no se reinicia el carrusel que alguien está mirando
+        sincronizarCarrito();
       })
       .catch(function () { clearTimeout(t); });
   }

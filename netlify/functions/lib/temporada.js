@@ -4,7 +4,7 @@
 // Se edita SIN tocar código: pestaña "Temporada" del mismo Google Sheet (una fila = una pieza).
 // Columnas:  Activo | Marca | Nombre | Categoria | Precio | Stock | Imagen | Descripcion | Nota
 //   Activo = Si  → se muestra en la tienda (con Stock 0 aparece como "Agotado"). Cualquier otra cosa → oculta.
-//   Stock vacío = 1 pieza. Imagen: una o varias direcciones https separadas con |
+//   Stock vacío = 1 pieza. Imagen: una o varias direcciones https separadas con | o una por línea (igual que los perfumes)
 // Lo usan: la validación del pago con tarjeta (precio y existencias SIEMPRE del servidor) y Noor.
 // La tienda (index.html) trae una copia de esta misma lectura en el navegador.
 
@@ -53,7 +53,7 @@ function procesarFilas(filas) {
     usados.add(id);
     res.push({
       id, activo: ['si', 'yes', 'true', '1'].includes(norm(v(I.act))), marca, nombre, categoria: v(I.cat).slice(0, 40),
-      precio, stock, imagenes: v(I.img).split('|').map(u => u.trim()).filter(u => /^https:\/\//i.test(u)).slice(0, 4),
+      precio, stock, imagenes: v(I.img).split(/[|\n]/).map(u => u.trim()).filter(u => /^https:\/\//i.test(u)).slice(0, 8),
       descripcion: v(I.desc).slice(0, 500), nota: v(I.nota).slice(0, 160)
     });
   }
