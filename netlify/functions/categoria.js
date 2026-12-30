@@ -10,7 +10,7 @@ const { RUTA, construir, precioDesde } = require('./lib/categorias');
 
 const WHATSAPP = '50252547623';
 const GA_ID = process.env.GA_ID || gaIdPorDefecto;
-const IMAGEN_SOCIAL = 'https://res.cloudinary.com/dwnqasp3x/image/upload/w_1200,h_630,c_fill,f_auto,q_auto/imagen_001_q9ncz3.png';
+const IMAGEN_SOCIAL = SITIO + '/brand/og-tienda.jpg';
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const jsonSeguro = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
@@ -91,8 +91,8 @@ function paginaCategoria(cat, cats) {
 <meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(metaDesc)}">
 <meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(imagen)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(titulo)}"><meta name="twitter:description" content="${esc(metaDesc)}"><meta name="twitter:image" content="${esc(imagen)}">
-<link rel="icon" type="image/png" href="https://res.cloudinary.com/dwnqasp3x/image/upload/w_32,h_32,c_fill,f_auto/imagen_001_q9ncz3.png">
-<link rel="apple-touch-icon" href="https://res.cloudinary.com/dwnqasp3x/image/upload/w_180,h_180,c_fill,f_auto/imagen_001_q9ncz3.png">
+<link rel="icon" href="/brand/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">

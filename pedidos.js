@@ -450,4 +450,43 @@ async function vaciarMensajes() {
   }
 }
 
-module.exports = { PEDIDOS_SHEET_ID, getSheetsWriteClient, listarPedidos, cargarAvisos, yaAvisado, registrarAviso, crearPedido, actualizarEstadoPedido, buscarPorTelefono, filtrarPedidosPorTelefonoYOrden, buscarPendienteParaConfirmar, generarOrderId, verificarConexion, cargarEsperasAsesor, guardarEsperaAsesor, registrarMensaje, vaciarMensajes};
+// ─── Lectura del historial (para que Noor retome una conversación después de un reinicio) ───
+// Lee SOLO el final de la pestaña "Mensajes" (últimas ~600 filas) y lo guarda 30 s para no gastar cuota de Google
+// cuando varios clientes escriben a la vez justo después de un deploy.
+let _cacheLecturaMensajes = null; // { t, filas }
+const CACHE_LECTURA_MENSAJES_MS = 30 * 1000;
+const FILAS_A_LEER_MENSAJES = 600;
+
+async function _ultimasFilasMensajes() {
+  const ahora = Date.now();
+  if (_cacheLecturaMensajes && ahora - _cacheLecturaMensajes.t < CACHE_LECTURA_MENSAJES_MS) return _cacheLecturaMensajes.filas;
+  const sheets = await getSheetsWriteClient();
+  await _asegurarPestanaMensajes(sheets);
+  const col = await sheets.spreadsheets.values.get({ spreadsheetId: PEDIDOS_SHEET_ID, range: `'${HOJA_MENSAJES}'!A:A` });
+  const ultima = (col.data.values || []).length;                       // última fila con datos
+  let filas = [];
+  if (ultima >= 2) {
+    const desde = Math.max(2, ultima - FILAS_A_LEER_MENSAJES + 1);
+    const r = await sheets.spreadsheets.values.get({ spreadsheetId: PEDIDOS_SHEET_ID, range: `'${HOJA_MENSAJES}'!A${desde}:D${ultima}` });
+    filas = r.data.values || [];
+  }
+  _cacheLecturaMensajes = { t: ahora, filas };
+  return filas;
+}
+
+// → [{ quien: 'Cliente'|'Noor'|'Asesor', texto }] de ese teléfono, de las últimas `horas`, del más viejo al más nuevo (máx. `max`)
+async function mensajesRecientes(telefono, { horas = 48, max = 12 } = {}) {
+  const tel = String(telefono || '').replace(/\D/g, '');
+  if (!tel) return [];
+  const limite = Date.now() - horas * 3600 * 1000;
+  const res = [];
+  for (const f of await _ultimasFilasMensajes()) {
+    if (String(f[1] || '').replace(/\D/g, '') !== tel) continue;
+    const ms = Date.parse(String(f[0] || '').replace(' ', 'T') + '-06:00');   // la hoja guarda hora de Guatemala (UTC-6)
+    if (!Number.isFinite(ms) || ms < limite) continue;
+    res.push({ quien: String(f[2] || '').trim(), texto: String(f[3] || '') });
+  }
+  return res.slice(-max);
+}
+
+module.exports = { PEDIDOS_SHEET_ID, getSheetsWriteClient, mensajesRecientes, listarPedidos, cargarAvisos, yaAvisado, registrarAviso, crearPedido, actualizarEstadoPedido, buscarPorTelefono, filtrarPedidosPorTelefonoYOrden, buscarPendienteParaConfirmar, generarOrderId, verificarConexion, cargarEsperasAsesor, guardarEsperaAsesor, registrarMensaje, vaciarMensajes};

@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
-const { leerInventario, formatearCatalogo, textoOfertasParaNoor, leerOfertas, textoTemporadaParaNoor } = require('./sheets');
+const { leerInventario, formatearCatalogo, textoOfertasParaNoor, leerOfertas, textoTemporadaParaNoor, leerTemporada } = require('./sheets');
 const Botellas = require('./botellas'); // precio de botella completa desde el Sheet
 const Origenes = require('./origenes'); // de dónde vienen los pedidos (resumen de las 9 am)
 
@@ -121,6 +121,39 @@ function tocarEspera(tel) {
     persistirEspera(tel, 'Esperando', desdeAsesor.get(tel) || ahora, ahora);
   }
 }
+// Después de un reinicio (deploy de Render) la memoria se vacía. Se recuperan los últimos mensajes de la pestaña "Mensajes"
+// (hasta 12, de las últimas 48 h) para que Noor siga la conversación donde iba. Si algo falla, empieza de cero como antes.
+async function restaurarConversacion(telefono, textoActual) {
+  try {
+    const filas = await pedidos.mensajesRecientes(telefono, { horas: 48, max: 14 });
+    const QUE = { image: 'una imagen', audio: 'un audio', voice: 'un audio', video: 'un video', document: 'un documento', sticker: 'un sticker' };
+    const msgs = [];
+    for (const f of filas) {
+      let t = String(f.texto || '').trim();
+      if (!t) continue;
+      if (f.quien === 'Cliente') {
+        const m = t.match(/^\[(\w+)\]\s*([\s\S]*)$/);                        // "[image] pie de foto" = archivo, no texto
+        if (m && QUE[m[1].toLowerCase()]) t = `(El cliente envió ${QUE[m[1].toLowerCase()]}${m[2] ? ' con este texto: ' + m[2] : ''})`;
+        msgs.push({ role: 'user', content: t.slice(0, 1500) });
+      } else if (f.quien === 'Noor') {
+        msgs.push({ role: 'assistant', content: t.slice(0, 1500) });
+      } else if (f.quien === 'Asesor') {
+        msgs.push({ role: 'assistant', content: `(Un asesor humano le escribió al cliente:) ${t}`.slice(0, 1500) });
+      }
+    }
+    // el mensaje que acaba de llegar pudo haberse guardado ya en la hoja: no se duplica
+    const ult = msgs[msgs.length - 1];
+    if (ult && ult.role === 'user' && ult.content === String(textoActual || '').slice(0, 1500)) msgs.pop();
+    while (msgs.length && msgs[0].role !== 'user') msgs.shift();            // la conversación debe empezar con el cliente
+    const res = msgs.slice(-12);
+    if (res.length) console.log(`[Noor] Conversación restaurada desde el historial: ${res.length} mensaje(s)`);
+    return res;
+  } catch (e) {
+    console.error('[Noor] No se pudo restaurar la conversación (empieza de cero):', e.message);
+    return [];
+  }
+}
+
 function liberarCliente(tel) {
   const estaba = esperandoAsesor.delete(tel);
   if (estaba) persistirEspera(tel, 'Liberado', desdeAsesor.get(tel) || Date.now(), actividadAsesor.get(tel) || Date.now());
@@ -609,7 +642,10 @@ async function procesarMensaje(mensaje) {
       return;
     }
 
-    if (!conversaciones[telefono]) conversaciones[telefono] = [];
+    if (!conversaciones[telefono]) {
+      const previa = await restaurarConversacion(telefono, texto);        // tras un reinicio, retoma la conversación desde el historial
+      if (!conversaciones[telefono]) conversaciones[telefono] = previa;    // (si otro mensaje del mismo cliente llegó mientras tanto, no se pisa)
+    }
     const esPrimerMensaje = conversaciones[telefono].length === 0;
     conversaciones[telefono].push({ role: 'user', content: texto });
     if (conversaciones[telefono].length > 20) conversaciones[telefono] = conversaciones[telefono].slice(-20);
@@ -796,6 +832,11 @@ app.post('/telegram-webhook', async (req, res) => {
       catch (e) { console.error('[Ofertas] /ofertas falló:', e.message); await telegramEnviarAdmin('⚠️ No pude armar la lista de ofertas ahora (Google Sheets no respondió). Intenta de nuevo en un minuto.', null); }
       return;
     }
+    if (/^\/temporada(?:@\w+)?\s*$/i.test(comando)) {
+      try { await enviarListaTemporada(); }
+      catch (e) { console.error('[Temporada] /temporada falló:', e.message); await telegramEnviarAdmin('⚠️ No pude armar el aviso de temporada ahora (Google Sheets no respondió). Intenta de nuevo en un minuto.', null); }
+      return;
+    }
     if (/^\/pendientes(?:@\w+)?\s*$/i.test(comando)) {
       const lista = [...actividadAsesor].map(([tel, t]) => `+${tel} (hace ${Math.round((Date.now() - t) / 60000)} min)`);
       await telegramEnviarAdmin(lista.length ? `⏳ Clientes esperando asesor:\n${lista.join('\n')}` : '✅ No hay clientes esperando asesor.', null);
@@ -812,7 +853,7 @@ app.post('/telegram-webhook', async (req, res) => {
     const replyToId = mensaje.reply_to_message?.message_id;
     const replyToTexto = mensaje.reply_to_message?.text || mensaje.reply_to_message?.caption || '';
     if (!replyToId) {
-      await telegramEnviarAdmin(mLiberar ? '⚠️ Usa /liberar como respuesta (Reply) al aviso del cliente, o escribe /liberar 502XXXXXXXX.' : '⚠️ Para responderle al cliente, usa "Responder" (Reply) sobre su mensaje, no escribas suelto. Comandos: /resumen, /ofertas, /pendientes y /liberar.', null);
+      await telegramEnviarAdmin(mLiberar ? '⚠️ Usa /liberar como respuesta (Reply) al aviso del cliente, o escribe /liberar 502XXXXXXXX.' : '⚠️ Para responderle al cliente, usa "Responder" (Reply) sobre su mensaje, no escribas suelto. Comandos: /resumen, /ofertas, /temporada, /pendientes y /liberar.', null);
       return;
     }
 
@@ -839,7 +880,7 @@ app.post('/telegram-webhook', async (req, res) => {
       return;
     }
     if (comando.startsWith('/')) { // un comando desconocido jamás se reenvía al cliente
-      await telegramEnviarAdmin('⚠️ Comando no reconocido. Disponibles: /resumen, /ofertas, /pendientes y /liberar.', null);
+      await telegramEnviarAdmin('⚠️ Comando no reconocido. Disponibles: /resumen, /ofertas, /temporada, /pendientes y /liberar.', null);
       return;
     }
 
@@ -1099,6 +1140,37 @@ async function enviarListaOfertas() {
   for (const s of lote) {
     await telegramEnviarAdmin(`+${s.telefono}${s.nombre ? ' · ' + s.nombre : ''}\n${enlaceWA(s.telefono, msgOferta(s, o, precio, hasta))}`, null);
     await pedidos.registrarAviso(s.telefono, tipo);
+  }
+}
+
+// ═══ TEMPORADA POR WHATSAPP ═══════════════════════════════════════════════════
+// /temporada en Telegram: avisa de las piezas de la pestaña "Temporada" (Activo = Si y con existencias) a quienes pidieron recibir
+// ofertas. Cada persona recibe solo lo que aún no se le ha avisado (se anota por pieza en la pestaña "Avisos"), así que al agregar
+// piezas nuevas y volver a escribir /temporada solo salen las novedades. Igual que /ofertas: te manda los enlaces de WhatsApp de a 6
+// y los envías desde tu teléfono (sin plantillas de Meta). Quien escribe BAJA sale solo.
+function tipoPieza(p) { return 'tp-' + crypto.createHash('sha1').update(String(p.id)).digest('hex').slice(0, 8); }   // cabe en los 20 caracteres de Avisos
+function msgTemporada(s, nuevas, restantes) {
+  const n = nombrePila(s.nombre);
+  const q = (x) => 'Q' + (Number.isInteger(x) ? x : x.toFixed(2));
+  const lineas = nuevas.map(p => `• ${[p.marca, p.nombre].filter(Boolean).join(' ')} — ${q(p.precio)}${p.stock === 1 ? ' (última pieza)' : ` (quedan ${p.stock})`}`).join('\n');
+  return `Hola${n ? ' ' + n : ''} 🖤 Llegó mercadería nueva de temporada a Althamir GT. Son piezas únicas: cuando se venden, no se reponen.\n${lineas}${restantes > 0 ? `\ny ${restantes} más` : ''}\nMíralas aquí: https://althamirgt.com/?utm_source=whatsapp&utm_medium=difusion&utm_campaign=temporada#temporada\nSi ya no quieres recibir avisos, escribe BAJA aquí: https://wa.me/${NUMERO_NEGOCIO_WA}?text=BAJA`;
+}
+async function enviarListaTemporada() {
+  const piezas = (await leerTemporada()).filter(p => p.activo && p.stock > 0);
+  if (!piezas.length) { await telegramEnviarAdmin('ℹ️ No hay piezas de temporada con existencias. En la pestaña "Temporada" del Sheet pon Activo = Si y un Stock mayor que 0, y vuelve a escribir /temporada.', null); return; }
+  const activos = await OfertasLista.activos();
+  if (!activos.length) { await telegramEnviarAdmin('ℹ️ Todavía no hay suscriptores activos en la lista de ofertas.', null); return; }
+  await avisosCargados;
+  const pendientes = activos
+    .map(s => ({ s, nuevas: piezas.filter(p => !pedidos.yaAvisado(s.telefono, tipoPieza(p))) }))
+    .filter(x => x.nuevas.length);
+  if (!pendientes.length) { await telegramEnviarAdmin(`✅ Los ${activos.length} suscriptores activos ya recibieron el aviso de las ${piezas.length} pieza(s) de temporada en stock. Cuando agregues piezas nuevas, vuelve a escribir /temporada.`, null); return; }
+  const lote = pendientes.slice(0, 6);
+  await telegramEnviarAdmin(`🔔 Temporada: ${piezas.length} pieza(s) en stock. Suscriptores con novedades: ${pendientes.length}. Te muestro ${lote.length}; toca cada enlace para enviarlo desde tu WhatsApp. Si quedan más, escribe /temporada otra vez.`, null);
+  for (const { s, nuevas } of lote) {
+    const mostradas = nuevas.slice(0, 4);
+    await telegramEnviarAdmin(`+${s.telefono}${s.nombre ? ' · ' + s.nombre : ''}\n${enlaceWA(s.telefono, msgTemporada(s, mostradas, nuevas.length - mostradas.length))}`, null);
+    for (const p of mostradas) await pedidos.registrarAviso(s.telefono, tipoPieza(p));
   }
 }
 
