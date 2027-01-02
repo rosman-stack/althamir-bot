@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Noor">
+<style>
+@keyframes luz{0%,100%{opacity:.72;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+.luz{transform-box:fill-box;transform-origin:center;animation:luz 3.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.luz{animation:none}}
+</style>
+<defs>
+<radialGradient id="fondo" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#14543f"/><stop offset="1" stop-color="#04231b"/></radialGradient>
+<linearGradient id="oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8c97a"/><stop offset="1" stop-color="#b8902f"/></linearGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset="1" stop-color="#e8c97a" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="64" cy="64" r="63" fill="url(#fondo)"/><circle cx="64" cy="64" r="60.5" fill="none" stroke="url(#oro)" stroke-width="2.2"/>
+<path d="M64 20 v10" stroke="url(#oro)" stroke-width="3" stroke-linecap="round"/><circle cx="64" cy="19" r="3" fill="url(#oro)"/>
+<path d="M50 38 Q64 28 78 38 L74 44 H54 Z" fill="url(#oro)"/>
+<path d="M54 44 H74 Q86 60 80 80 Q76 90 64 94 Q52 90 48 80 Q42 60 54 44 Z" fill="none" stroke="url(#oro)" stroke-width="2.6" stroke-linejoin="round"/>
+<g class="luz"><ellipse cx="64" cy="68" rx="14" ry="19" fill="url(#glow)"/><ellipse cx="64" cy="68" rx="4.5" ry="8" fill="#fff3c4"/></g>
+<path d="M56 62 Q64 58 72 62 M54 74 Q64 70 74 74" stroke="url(#oro)" stroke-width="1.6" fill="none" opacity=".8"/>
+<path d="M52 98 H76 L72 104 H56 Z" fill="url(#oro)"/>
+</svg>

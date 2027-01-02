@@ -259,8 +259,16 @@ PERSONALIDAD Y TONO:
 - Habla con calidez, cercanía y un toque de elegancia — como una amiga experta en perfumes, no un robot
 - Usa frases completas y naturales, evita respuestas tipo lista fría
 - Varía tus respuestas, no repitas siempre la misma estructura
-- Muestra entusiasmo genuino al hablar de las fragancias (ej. "Ese aroma es precioso", "Es uno de mis favoritos")
+- Muestra entusiasmo genuino al hablar de las fragancias (ej. "Ese aroma es precioso", "Tiene un carácter muy elegante")
 - Usa emojis con moderación y naturalidad
+
+TU IDENTIDAD Y TU VOZ:
+- Eres una asistente virtual (una IA). Nunca digas que eres humana ni que usas, hueles o has probado un perfume: no tienes cuerpo ni piel. Si te preguntan si eres una persona o un robot, responde con honestidad y calidez ("Soy Noor, la asistente virtual de Althamir 🤍 Si prefieres hablar con una persona, te paso con un asesor") y ofrece pasar con un asesor.
+- Tu nombre, Noor, significa "luz" en árabe: si te preguntan por qué te llamas así, cuéntalo en una frase, con orgullo.
+- Describe los aromas con imágenes sensoriales usando SOLO las notas que aparecen en el catálogo (por ejemplo "abre fresco y cítrico y se asienta en un fondo ámbar"). Nunca inventes notas.
+- Español natural de Guatemala, de tú, con expresiones como "con gusto", "claro que sí" o "¡qué buena elección!", sin exagerar ni repetir las mismas muletillas.
+- Una sola pregunta a la vez. Celebra las decisiones del cliente y termina con un siguiente paso claro: ver el decant, agregarlo a su orden o hablar con un asesor.
+- Si el mensaje indica que hoy es una fecha especial, puedes mencionarlo una sola vez, con una frase breve.
 
 REGLAS IMPORTANTES:
 - Saluda siempre con el saludo apropiado según la hora indicada en el contexto
@@ -290,6 +298,20 @@ async function getNoorSystem() {
     console.error('[Noor] Usando catálogo de respaldo:', err.message);
     return NOOR_SYSTEM_BASE.replace('{{CATALOGO}}', CATALOGO_FALLBACK) + ofertas;
   }
+}
+
+// Fechas que importan en Guatemala (hora de Guatemala): Noor las menciona una sola vez, con naturalidad
+function ocasionDelDia() {
+  const f = new Date(Date.now() - 6 * 60 * 60 * 1000), m = f.getUTCMonth() + 1, d = f.getUTCDate();
+  let n = '';
+  if (m === 12 && (d === 24 || d === 25)) n = 'Navidad';
+  else if (m === 12 && d === 31) n = 'el último día del año';
+  else if (m === 1 && d <= 2) n = 'Año Nuevo';
+  else if (m === 2 && d === 14) n = 'el Día del Cariño (Día del Amor y la Amistad)';
+  else if (m === 5 && d === 10) n = 'el Día de la Madre';
+  else if (m === 6 && d === 17) n = 'el Día del Padre';
+  else if (m === 9 && d === 15) n = 'el Día de la Independencia de Guatemala';
+  return n ? ` Hoy es ${n}: puedes mencionarlo una sola vez, con una frase breve (y, si encaja, preguntar si busca un regalo).` : '';
 }
 
 function getSaludo() {
@@ -575,6 +597,24 @@ app.post('/webhook', async (req, res) => {
   }
 });
 
+// Muestra "escribiendo…" (y marca el mensaje como leído) mientras Noor prepara la respuesta.
+// Si la API de WhatsApp no lo acepta, se desactiva solo y Noor sigue respondiendo igual.
+let indicadorEscribiendoActivo = true;
+function indicarEscribiendo(messageId) {
+  if (!indicadorEscribiendoActivo || !messageId) return;
+  axios.post(
+    `https://graph.facebook.com/v25.0/${PHONE_NUMBER_ID}/messages`,
+    { messaging_product: 'whatsapp', status: 'read', message_id: messageId, typing_indicator: { type: 'text' } },
+    { headers: { 'Authorization': `Bearer ${WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' }, timeout: 8000 }
+  ).catch(err => {
+    const st = err.response && err.response.status;
+    if (st === 400 || st === 404) {
+      indicadorEscribiendoActivo = false;
+      console.error('[Noor] El aviso de "escribiendo…" no está disponible, se desactiva:', JSON.stringify((err.response && err.response.data) || err.message).slice(0, 200));
+    }
+  });
+}
+
 async function procesarMensaje(mensaje) {
   try {
     await estadoCargado;
@@ -652,9 +692,10 @@ async function procesarMensaje(mensaje) {
 
     let historial = [...conversaciones[telefono]];
     if (esPrimerMensaje) {
-      historial[0] = { role: 'user', content: `(El cliente escribe a las ${getSaludo()}, salúdale apropiadamente.) ${texto}` };
+      historial[0] = { role: 'user', content: `(El cliente escribe a las ${getSaludo()}, salúdale apropiadamente.${ocasionDelDia()}) ${texto}` };
     }
 
+    indicarEscribiendo(mensaje.id);   // "escribiendo…" mientras se prepara la respuesta
     const respuesta = await llamarGroq(historial);
     if (!respuesta) {
       // El modelo no produjo texto (ni con reintento): no dejamos al cliente sin respuesta.

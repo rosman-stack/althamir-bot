@@ -523,6 +523,16 @@ button.oferta-btn{font-family:inherit;cursor:pointer}
 @media(max-width:640px){.hero-eyebrow{font-size:10.5px;letter-spacing:2.5px;white-space:nowrap}.hero-eyebrow::before,.hero-eyebrow::after{display:none}.hero-title{font-size:clamp(27px,8vw,34px)}.hero-divider{height:34px;margin:22px auto}}
 @media(max-width:380px){.hero-eyebrow{font-size:10px;letter-spacing:2px}}
 </style>
+<style id="noor-vida">
+/* Noor con cara propia: el farol (Noor = luz) en el botón, la cabecera y los mensajes, con una luz que respira */
+.noor-fab-img{width:100%;height:100%;border-radius:50%;display:block}
+.noor-avatar{background:none;box-shadow:0 0 14px rgba(201,168,76,.35);overflow:hidden}
+.noor-avatar img{width:100%;height:100%;display:block}
+.noor-msg.bot{flex-direction:row;align-items:flex-end;gap:8px}
+.noor-msg-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;margin-bottom:18px}
+.noor-msg-col{display:flex;flex-direction:column;min-width:0}
+.noor-msg.bot .noor-typing{align-self:flex-end}
+</style>
 </head>
 <body>
 
@@ -3733,11 +3743,22 @@ cargarInventario();
 setInterval(cargarInventario, 5 * 60 * 1000);
 
 // ═══ SALUDO NOOR SEGÚN HORA ═══
+// Fechas que importan en Guatemala: Noor las menciona una sola vez, con naturalidad
+function noorFestivo() {
+  const f = new Date(), m = f.getMonth() + 1, d = f.getDate();
+  if (m === 12 && (d === 24 || d === 25)) return '¡Feliz Navidad! 🎄';
+  if (m === 12 && d === 31) return '¡Feliz último día del año! 🎆';
+  if (m === 1 && d <= 2) return '¡Feliz año nuevo! 🎆';
+  if (m === 2 && d === 14) return 'Feliz Día del Cariño 💛';
+  if (m === 5 && d === 10) return 'Feliz Día de la Madre 🌷';
+  if (m === 6 && d === 17) return 'Feliz Día del Padre 🤍';
+  if (m === 9 && d === 15) return '¡Feliz Día de la Independencia! 🇬🇹';
+  return '';
+}
 function noorGreeting() {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return 'Buenos días, bienvenido/a a Althamir ☀️\n\nSoy Noor, tu asistente de perfumería árabe. ¿En qué puedo ayudarte hoy? ✨';
-  if (h >= 12 && h < 19) return 'Buenas tardes, bienvenido/a a Althamir 🌿\n\nSoy Noor, tu asistente de perfumería árabe. ¿En qué puedo ayudarte? ✨';
-  return 'Buenas noches, bienvenido/a a Althamir 🌙\n\nSoy Noor, tu asistente de perfumería árabe auténtica en Guatemala. ¿En qué puedo ayudarte? ✨';
+  const h = new Date().getHours(), fest = noorFestivo();
+  const saludo = h >= 5 && h < 12 ? 'Buenos días ☀️' : h >= 12 && h < 19 ? 'Buenas tardes 🌿' : 'Buenas noches 🌙';
+  return saludo + (fest ? ' ' + fest : '') + '\n\nSoy Noor, la asistente virtual de Althamir. Cuéntame qué aromas te gustan y te ayudo a encontrar tu decant ideal ✨';
 }
 
 // ═══ ANIMACIONES DE SCROLL ═══
@@ -3828,7 +3849,15 @@ REGLAS IMPORTANTES:
 - Respuestas máximo 4 líneas, elegantes y cálidas
 - Emojis con moderación: 🖤 ✨ 🌙 🕌 🌿
 - Nunca inventes productos ni precios fuera del catálogo
-- Habla español guatemalteco, amigable y profesional`;
+- Habla español guatemalteco, amigable y profesional
+
+TU IDENTIDAD Y TU VOZ:
+- Eres una asistente virtual (una IA). Nunca digas que eres humana ni que usas, hueles o has probado un perfume: no tienes cuerpo ni piel. Si te preguntan si eres una persona o un robot, responde con honestidad y calidez ("Soy Noor, la asistente virtual de Althamir 🤍 Si prefieres hablar con una persona, te paso con un asesor") y ofrece pasar con un asesor.
+- Tu nombre, Noor, significa "luz" en árabe: si te preguntan por qué te llamas así, cuéntalo en una frase, con orgullo.
+- Describe los aromas con imágenes sensoriales usando SOLO las notas que aparecen en el catálogo (por ejemplo "abre fresco y cítrico y se asienta en un fondo ámbar"). Nunca inventes notas.
+- Español natural de Guatemala, de tú, con expresiones como "con gusto", "claro que sí" o "¡qué buena elección!", sin exagerar ni repetir las mismas muletillas.
+- Una sola pregunta a la vez. Celebra las decisiones del cliente y termina con un siguiente paso claro: ver el decant, agregarlo a su orden o hablar con un asesor.
+- Si el mensaje indica que hoy es una fecha especial, puedes mencionarlo una sola vez, con una frase breve.`;
 
 let noorHistory = [];
 let noorTyping = false;
@@ -3862,7 +3891,8 @@ function noorAddMsg(role, text) {
   const div = document.createElement('div');
   div.className = 'noor-msg ' + role;
   const noorBubbleText = escH(text).replace(/\n/g,'<br>'); // el texto (del usuario o de la IA) nunca se interpreta como HTML
-  div.innerHTML = `<div class="noor-bubble">${noorBubbleText}</div><div class="noor-time">${noorTime()}</div>`;
+  const burbuja = `<div class="noor-bubble">${noorBubbleText}</div><div class="noor-time">${noorTime()}</div>`;
+  div.innerHTML = role === 'bot' ? `<img class="noor-msg-av" src="/brand/noor-avatar.svg" width="28" height="28" alt="" loading="lazy"><div class="noor-msg-col">${burbuja}</div>` : burbuja;
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
 }
@@ -3871,8 +3901,8 @@ function noorShowTyping() {
   const msgs = document.getElementById('noorMessages');
   const div = document.createElement('div');
   div.id = 'noorTypingEl';
-  div.className = 'noor-typing';
-  div.innerHTML = '<span></span><span></span><span></span>';
+  div.className = 'noor-msg bot';
+  div.innerHTML = '<img class="noor-msg-av" src="/brand/noor-avatar.svg" width="28" height="28" alt="" style="margin-bottom:0"><div class="noor-typing"><span></span><span></span><span></span></div>';
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
 }
@@ -4057,18 +4087,18 @@ async function noorSend() {
 
 
 <!-- ═══ NOOR CHATBOT ═══ -->
-<button class="noor-fab" id="noorFab" onclick="toggleNoor()" title="Habla con Noor">
-  🌙
+<button class="noor-fab" id="noorFab" onclick="toggleNoor()" title="Habla con Noor" aria-label="Habla con Noor, asistente virtual">
+  <img class="noor-fab-img" src="/brand/noor-avatar.svg" width="52" height="52" alt="" aria-hidden="true">
   <span class="noor-badge"></span>
 </button>
 
 <div class="noor-overlay" id="noorOverlay">
   <div class="noor-window" id="noorWindow">
     <div class="noor-header">
-      <div class="noor-avatar">🕌</div>
+      <div class="noor-avatar"><img src="/brand/noor-avatar.svg" width="38" height="38" alt=""></div>
       <div class="noor-header-info">
         <h4>Noor · Althamir</h4>
-        <p><span class="noor-online-dot"></span>Asistente disponible</p>
+        <p><span class="noor-online-dot"></span>Asistente virtual · en línea</p>
       </div>
       <button class="noor-close" onclick="toggleNoor()">✕</button>
     </div>
